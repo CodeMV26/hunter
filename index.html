@@ -190,6 +190,25 @@ details.colonna .card{background:var(--card2);}
 #avviso{position:fixed;left:16px;right:16px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:30;max-width:480px;margin:0 auto;padding:12px 16px;border-radius:10px;background:#374151;color:#fff;border:1px solid #4b5563;text-align:center;font-size:15px;box-shadow:0 4px 16px rgba(0,0,0,.5);}
 #avviso.errore-avviso{background:#991b1b;border-color:#b91c1c;}
 .caricamento{text-align:center;color:var(--grigio);padding:24px;}
+
+/* Proposta 56: pagine e impostazioni colorate per flusso */
+.flusso{border:1px solid var(--bordo);border-left:6px solid;border-radius:12px;padding:12px 14px;margin:14px 0;}
+.fl-titolo{font-weight:800;font-size:17px;margin-bottom:10px;}
+.fl-giallo{border-left-color:#facc15;background:#24210f;}.fl-giallo .fl-titolo{color:#fde047;}
+.fl-verde{border-left-color:#16a34a;background:#0f2418;}.fl-verde .fl-titolo{color:#4ade80;}
+.fl-arancio{border-left-color:#fb923c;background:#2b1c10;}.fl-arancio .fl-titolo{color:#fdba74;}
+.fl-viola{border-left-color:#a78bfa;background:#1d1a2e;}.fl-viola .fl-titolo{color:#c4b5fd;}
+.fuori{font-size:13px;color:var(--testo2);background:rgba(0,0,0,.25);border-radius:8px;padding:8px 10px;margin:4px 0 12px;}
+.fl-giallo .fl-btn{background:#ca8a04;color:#1c1400;}.fl-verde .fl-btn{background:#15803d;color:#fff;}
+#sez-ricerca > h2{color:#fde047;border-bottom:4px solid #facc15;padding-bottom:6px;}
+#sez-ricerca .card,#sez-ricerca .canale{border-color:#5c4d0f;}
+#sez-radar > h2{color:#4ade80;border-bottom:4px solid #16a34a;padding-bottom:6px;}
+#sez-radar .card{border-color:#1f4d2c;}
+.menu-altro button[data-vai="ricerca"]{color:#fde047;border-color:#facc15;background:#24210f;}
+.menu-altro button[data-vai="radar"]{color:#4ade80;border-color:#16a34a;background:#0f2418;}
+.numero.b-arancio{border-color:#fb923c;background:#2b1c10;}.numero.b-arancio .val{color:#fdba74;}
+.numero.b-viola{border-color:#a78bfa;background:#1d1a2e;}.numero.b-viola .val{color:#c4b5fd;}
+.numero.b-verde{border-color:#16a34a;background:#0f2418;}.numero.b-verde .val{color:#4ade80;}
 </style>
 </head>
 <body>
@@ -210,7 +229,7 @@ details.colonna .card{background:var(--card2);}
 <!-- ================= APP ================= -->
 <div id="app" hidden>
   <header>
-    <h1>Hunter <small>v2.4</small></h1>
+    <h1>Hunter <small>v2.5</small></h1>
     <button type="button" id="btnAggiorna">⟳ Aggiorna</button>
     <button type="button" id="btnEsci">Esci</button>
   </header>
@@ -314,30 +333,52 @@ details.colonna .card{background:var(--card2);}
 
     <section id="sez-impostazioni" hidden>
       <h2>⚙️ Impostazioni</h2>
-      <h3>🤖 Fonti automatiche</h3>
-      <div class="card">
-        <label class="check"><input type="checkbox" class="fonte-auto" data-fonte="subito"> Subito</label>
-        <label class="check"><input type="checkbox" class="fonte-auto" data-fonte="idealista"> Idealista</label>
-        <label class="check"><input type="checkbox" class="fonte-auto" data-fonte="immobiliare"> Immobiliare.it</label>
-        <label class="check"><input type="checkbox" class="fonte-auto" data-fonte="googleAlerts"> Google Alerts</label>
-        <div class="testo-aiuto">Spunta = la fonte crea notizie in automatico. Senza spunta, le email di quella fonte vengono lette ma ignorate. La modifica si salva subito, al tocco.</div>
-      </div>
-      <h3>Zone, parole chiave, gruppi</h3>
-      <div class="card">
-        <label>Zone preferite (un comune per riga)<textarea id="impZone" placeholder="Milano&#10;Sesto San Giovanni&#10;Cinisello Balsamo"></textarea></label>
-        <div class="testo-aiuto">Le notizie in queste zone ricevono +10 punti. Servono anche al riconoscimento automatico del comune e al menu Zona della Ricerca.</div>
-        <label>Parole chiave per la ricerca (una per riga)<textarea id="impParole"></textarea></label>
+      <p class="info">Ogni riquadro ha il colore del suo flusso: qui si regola, con lo stesso colore trovi le notizie che produce.</p>
+
+      <div class="flusso fl-giallo">
+        <div class="fl-titolo">🟡 Ricerca - Link e Post incollati + Notizie inserite da utente (+Nuova)</div>
+        <label>Zone della Ricerca (un comune per riga)<textarea id="impZone" placeholder="Milano&#10;Sesto San Giovanni&#10;Cinisello Balsamo"></textarea></label>
+        <div class="testo-aiuto">Compaiono nel menu Zona della pagina 🔎 Ricerca e aiutano a riconoscere il comune. Le notizie in queste zone ricevono +10 punti.</div>
+        <label>Parole chiave (una per riga)<textarea id="impParole"></textarea></label>
         <label>Gruppi Facebook (uno per riga: Nome | link)<textarea id="impGruppi" placeholder="Sei di Sesto se... | https://www.facebook.com/groups/123456789"></textarea></label>
         <div class="testo-aiuto">Il link si copia dalla barra degli indirizzi aprendo il gruppo su Facebook.</div>
-        <button type="button" class="btn largo" id="btnSalvaImp">💾 Salva impostazioni</button>
+        <button type="button" class="btn largo fl-btn" id="btnSalvaImp">💾 Salva Ricerca</button>
       </div>
-      <h3>Come si calcola il punteggio (0–100)</h3>
+
+      <div class="flusso fl-verde">
+        <div class="fl-titolo">🟢 Radar di zona: notizie da Google Alerts--&gt;Hunternotizie</div>
+        <label class="check"><input type="checkbox" class="fonte-auto" data-fonte="googleAlerts"> Google Alerts acceso</label>
+        <div class="testo-aiuto">⚠️ Spegnendolo si fermano le NZR e anche le notizie automatiche 🟣 da Google. Si salva al tocco.</div>
+        <label>Comuni del Radar (un comune per riga)<textarea id="impComuniRadar" rows="6"></textarea></label>
+        <div class="testo-aiuto">Entrano nel Radar solo le notizie che citano uno di questi comuni e parlano di case.</div>
+        <div class="fuori">🔗 <b>Dove si regola fuori da Hunter:</b> Google Alerts, account <b>hunternotizie@gmail.com</b>. Un avviso per ogni comune da cercare.<br><a href="https://www.google.com/alerts" target="_blank" rel="noopener noreferrer">Apri Google Alerts ↗</a></div>
+        <button type="button" class="btn largo fl-btn" id="btnSalvaRadar">💾 Salva Radar</button>
+      </div>
+
+      <div class="flusso fl-arancio">
+        <div class="fl-titolo">🟠 Promemoria da Subito.it</div>
+        <label class="check"><input type="checkbox" class="fonte-auto" data-fonte="subito"> Email di Subito accese</label>
+        <div class="testo-aiuto">Le email di riepilogo diventano promemoria 📬 in Dashboard. Si salva al tocco.</div>
+        <div class="fuori">🔗 <b>Dove si regola fuori da Hunter:</b> su Subito.it (account hunternotizie), menu del profilo → <b>Ricerche salvate</b>. Lì si scelgono zona, categoria, vendita/affitto e "Privato".<br><a href="https://www.subito.it" target="_blank" rel="noopener noreferrer">Apri Subito.it ↗</a></div>
+      </div>
+
+      <div class="flusso fl-viola">
+        <div class="fl-titolo">🟣 Fonti automatiche: da Google Alerts--&gt;Hunternotizie + flags (sotto)</div>
+        <label class="check"><input type="checkbox" class="fonte-auto" data-fonte="googleAlerts"> Google Alerts acceso</label>
+        <div class="testo-aiuto">È lo stesso interruttore del riquadro verde 🟢: spegnendolo si ferma anche il Radar.</div>
+        <label class="check"><input type="checkbox" class="fonte-auto" data-fonte="idealista"> Idealista</label>
+        <label class="check"><input type="checkbox" class="fonte-auto" data-fonte="immobiliare"> Immobiliare.it</label>
+        <div class="testo-aiuto">Spunta = le email di quel portale creano notizie in automatico. Si salva al tocco.</div>
+        <div class="fuori">🔗 <b>Dove si regola fuori da Hunter:</b> negli avvisi di Google Alerts e negli avvisi email di ciascun portale (account hunternotizie).</div>
+      </div>
+
+      <details class="statistiche"><summary>Come si calcola il punteggio (0–100)</summary>
       <div class="card info">
         <b>Base per segnale:</b> Ribasso prezzo 70 · Annuncio fermo 65 · Successione 60 · Separazione 60 · Trasferimento 55 · Trasloco 55 · Vendita Privato 50 · Sgombero 50 · Cambio casa 45 · Affitto da privato 35 · Altro 25.<br>
         <b>Priorità:</b> Alta +15 · Media +5 · Bassa −5.<br>
         <b>Freschezza:</b> fino a 3 giorni +15 · fino a 7 +10 · fino a 30 +5 · oltre 90 −10.<br>
         <b>Altro:</b> ogni ribasso +8 (max 2) · annuncio online da 45+ giorni +10 · fonte Amministratore o Passaparola +10 · comune tra le zone preferite +10 · "no agenzie" −25.
-      </div>
+      </div></details>
       <p class="info" id="infoVersioni"></p>
     </section>
   </main>
@@ -372,7 +413,7 @@ details.colonna .card{background:var(--card2);}
 // HUNTER - app web - versione 2.2 (Dashboard: richiami compatti a scomparsa; proposta 48)
 // =============================================================
 const API = "https://hunter-api.mvmymail.workers.dev";
-const VERSIONE_APP = "2.4";
+const VERSIONE_APP = "2.5";
 const SEGNALI = ["Trasloco", "Successione", "Separazione", "Trasferimento", "Vendita Privato", "Sgombero", "Affitto da privato", "Ribasso prezzo", "Annuncio fermo", "Cambio casa", "Altro"];
 const FASI = ["Nuova Notizia", "Da Contattare", "Contattato", "Appuntamento", "Valutazione", "Incarico", "Venduto"];
 const PRIORITA = ["Alta", "Media", "Bassa"];
@@ -424,7 +465,7 @@ let leads = [];
 let amministratori = [];
 let radar = [];
 const FONTI_DEFAULT = { subito: true, idealista: true, immobiliare: true, googleAlerts: true };
-let impostazioni = { fontiAttive: Object.assign({}, FONTI_DEFAULT), zonePreferite: [], paroleChiave: [], gruppiFacebook: [] };
+let impostazioni = { fontiAttive: Object.assign({}, FONTI_DEFAULT), zonePreferite: [], paroleChiave: [], gruppiFacebook: [], comuniRadar: [] };
 let versioneWorker = "";
 let schedaTipo = null;
 let schedaId = null;
@@ -713,7 +754,8 @@ async function caricaTutto() {
       fontiAttive: Object.assign({}, FONTI_DEFAULT, r[3].fontiAttive || {}),
       zonePreferite: r[3].zonePreferite || [],
       paroleChiave: r[3].paroleChiave || [],
-      gruppiFacebook: r[3].gruppiFacebook || []
+      gruppiFacebook: r[3].gruppiFacebook || [],
+      comuniRadar: r[3].comuniRadar || []
     };
     if (!versioneWorker) {
       try { versioneWorker = (await api("GET", "/verifica")).versione || ""; } catch (e) {}
@@ -1193,8 +1235,8 @@ function renderDashboard() {
   const listaRichiamiHTML = '<div class="richiami">' + (tuttiRichiami ? righe : righe.slice(0, 5)).join("") +
     (righe.length > 5 ? '<div style="padding:8px 0"><button type="button" class="btn secondario piccolo" data-tutti-richiami="1">' +
       (tuttiRichiami ? "Mostra solo i primi 5" : "Vedi tutti (" + righe.length + ")") + '</button></div>' : "") + '</div>';
-  function riquadro(val, lab, extra) {
-    return '<div class="numero' + (extra ? " tocca" : "") + '"' + (extra || "") + '><div class="val">' + val + '</div><div class="lab">' + lab + '</div></div>';
+  function riquadro(val, lab, extra, cls) {
+    return '<div class="numero' + (extra ? " tocca" : "") + (cls ? " " + cls : "") + '"' + (extra || "") + '><div class="val">' + val + '</div><div class="lab">' + lab + '</div></div>';
   }
 
   $("sez-dashboard").innerHTML =
@@ -1205,9 +1247,9 @@ function renderDashboard() {
       riquadro(incarichi, "Incarichi") +
       riquadro(venduti, "Venduti") +
       riquadro(nRichiami, "📅 Da richiamare (oggi e in ritardo) " + (nRichiami ? (aperti ? "▲" : "▼") : ""), nRichiami ? ' data-toggle-richiami="1"' : "") +
-      riquadro(nAnnunci, "📬 Annunci Subito da guardare", ' data-scorri="sezPromemoria"') +
-      riquadro(auto7, "🤖 Notizie da Fonti Automatiche negli ultimi 7 gg.") +
-      riquadro(radarDaLeggere, "📡 Notizie di Zona da Leggere in Radar", ' data-vai="radar"') +
+      riquadro(nAnnunci, "📬 Annunci Subito da guardare", ' data-scorri="sezPromemoria"', "b-arancio") +
+      riquadro(auto7, "🤖 Notizie da Fonti Automatiche negli ultimi 7 gg.", "", "b-viola") +
+      riquadro(radarDaLeggere, "📡 Notizie di Zona da Leggere in Radar", ' data-vai="radar"', "b-verde") +
     '</div>' +
     (aperti && nRichiami ? listaRichiamiHTML : "") +
     (mostraTutteCalde
@@ -1954,6 +1996,7 @@ function riempiImpostazioni() {
   $("impZone").value = impostazioni.zonePreferite.join("\n");
   $("impParole").value = impostazioni.paroleChiave.join("\n");
   $("impGruppi").value = impostazioni.gruppiFacebook.map(function (g) { return g.nome + " | " + g.url; }).join("\n");
+  $("impComuniRadar").value = (impostazioni.comuniRadar || []).join("\n");
 }
 
 function righe(testo) {
@@ -1965,7 +2008,7 @@ document.querySelectorAll(".fonte-auto").forEach(function (c) {
   c.addEventListener("change", async function () {
     const nuove = Object.assign({}, impostazioni.fontiAttive);
     nuove[c.dataset.fonte] = c.checked;
-    const nome = c.parentNode.textContent.trim();
+    const nome = c.parentNode.textContent.trim().replace(/ acces[oe]$/, "");
     document.querySelectorAll(".fonte-auto").forEach(function (x) { x.disabled = true; });
     try {
       const r = await api("PUT", "/impostazioni", {
@@ -1975,6 +2018,8 @@ document.querySelectorAll(".fonte-auto").forEach(function (c) {
         fontiAttive: nuove
       });
       impostazioni.fontiAttive = Object.assign({}, FONTI_DEFAULT, (r.impostazioni && r.impostazioni.fontiAttive) || nuove);
+      // Proposta 56: Google Alerts compare in due riquadri: li allinea
+      document.querySelectorAll(".fonte-auto").forEach(function (x) { x.checked = impostazioni.fontiAttive[x.dataset.fonte] !== false; });
       avviso(c.checked ? "🟢 " + nome + " attivata" : "⚪ " + nome + " disattivata: le sue email saranno ignorate");
     } catch (e) {
       c.checked = !c.checked;
@@ -1983,6 +2028,30 @@ document.querySelectorAll(".fonte-auto").forEach(function (c) {
       document.querySelectorAll(".fonte-auto").forEach(function (x) { x.disabled = false; });
     }
   });
+});
+
+// Proposta 56/52: comuni del Radar
+$("btnSalvaRadar").addEventListener("click", async function () {
+  const comuni = righe($("impComuniRadar").value);
+  if (!comuni.length) { avviso("Scrivi almeno un comune (uno per riga)", true); return; }
+  const b = $("btnSalvaRadar");
+  b.disabled = true;
+  try {
+    const r = await api("PUT", "/impostazioni", {
+      zonePreferite: impostazioni.zonePreferite,
+      paroleChiave: impostazioni.paroleChiave,
+      gruppiFacebook: impostazioni.gruppiFacebook,
+      comuniRadar: comuni
+    });
+    impostazioni.comuniRadar = (r.impostazioni && r.impostazioni.comuniRadar) || comuni;
+    riempiImpostazioni();
+    await caricaTutto();
+    avviso("✅ Comuni del Radar salvati");
+  } catch (e) {
+    gestisciErrore(e);
+  } finally {
+    b.disabled = false;
+  }
 });
 
 $("btnSalvaImp").addEventListener("click", async function () {
@@ -2006,7 +2075,7 @@ $("btnSalvaImp").addEventListener("click", async function () {
     riempiImpostazioni();
     aggiornaDatalistComuni();
     await caricaTutto();
-    avviso("✅ Impostazioni salvate");
+    avviso("✅ Impostazioni della Ricerca salvate");
   } catch (e) {
     gestisciErrore(e);
   } finally {
