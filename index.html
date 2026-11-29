@@ -83,23 +83,24 @@ nav button.attivo{color:var(--accento);font-weight:700;}
 .badge.punti{background:#4a2a0f;color:#fdba74;}
 .badge.auto{background:#2e1f4d;color:#c4b5fd;}
 /* Proposta 47: origine della notizia (bordo sinistro + etichetta) */
-.card.o-radar{border-left:6px solid #2dd4bf;background:#12262a;}
+/* Proposta 54 B: 4 flussi = 4 colori (verde bandiera, giallo, arancio, viola) */
+.card.o-radar{border-left:6px solid #16a34a;background:#0f2418;}
 .card.o-auto{border-left:6px solid #a78bfa;background:#1d1a2e;}
 .card.o-subito{border-left:6px solid #fb923c;background:#2b1c10;}
-.card.o-manuale{border-left:6px solid #60a5fa;}
-.badge.o-radar{background:#134e4a;color:#99f6e4;}
+.card.o-manuale{border-left:6px solid #facc15;background:#24210f;}
+.badge.o-radar{background:#15803d;color:#f0fdf4;}
 .badge.o-auto{background:#3b2a6b;color:#ddd6fe;}
 .badge.o-subito{background:#7c3a0a;color:#fed7aa;}
 .trasformati{color:#4ade80;white-space:nowrap;}
-.badge.o-manuale{background:#1e3a5f;color:#bfdbfe;}
-/* Proposta 47: fasi */
+.badge.o-manuale{background:#facc15;color:#1c1400;}
+/* Proposta 55 b: fasi con tinte diverse da quelle dei flussi */
 .badge.f1{background:#374151;color:#f3f4f6;}
-.badge.f2{background:#713f12;color:#fde68a;}
-.badge.f3{background:#164e63;color:#a5f3fc;}
-.badge.f4{background:#831843;color:#fbcfe8;}
-.badge.f5{background:#4c1d95;color:#ddd6fe;}
-.badge.f6{background:#14532d;color:#bbf7d0;}
-.badge.f7{background:#a16207;color:#fef9c3;}
+.badge.f2{background:#1d4ed8;color:#eff6ff;}
+.badge.f3{background:#155e75;color:#cffafe;}
+.badge.f4{background:#9d174d;color:#fce7f3;}
+.badge.f5{background:#7f1d1d;color:#fecaca;}
+.badge.f6{background:#0b0d12;color:#ffffff;box-shadow:inset 0 0 0 2px #ffffff;}
+.badge.f7{background:#cbd5e1;color:#0f172a;font-weight:800;}
 /* Proposta 47: vendita / affitto */
 .badge.vendita{background:#f3f4f6;color:#111827;font-weight:800;}
 .badge.affitto{background:#22d3ee;color:#062a30;font-weight:800;}
@@ -114,7 +115,7 @@ nav button.attivo{color:var(--accento);font-weight:700;}
 .riga-richiamo .quando.ritardo{color:#fca5a5;}
 .riga-richiamo .quando.oggi{color:#fde68a;}
 .riga-richiamo a.tel{text-decoration:none;font-size:20px;flex:none;}
-.pallino.o-radar{background:#2dd4bf;}.pallino.o-auto{background:#a78bfa;}.pallino.o-subito{background:#fb923c;}.pallino.o-manuale{background:#60a5fa;}.pallino.amm{background:#9ca3af;}
+.pallino.o-radar{background:#16a34a;}.pallino.o-auto{background:#a78bfa;}.pallino.o-subito{background:#fb923c;}.pallino.o-manuale{background:#facc15;}.pallino.amm{background:#9ca3af;}
 .legenda summary{cursor:pointer;color:var(--grigio);font-weight:600;padding:4px 0 8px;}
 .legenda .riga-badge{margin-bottom:6px;}
 
@@ -150,6 +151,8 @@ table.tab .num{text-align:right;}
 details.colonna{background:var(--card);border:1px solid var(--bordo);border-radius:12px;margin-bottom:10px;}
 details.colonna summary{padding:12px 14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;list-style:none;cursor:pointer;color:var(--testo);}
 details.colonna summary::-webkit-details-marker{display:none;}
+/* Nome della fase sempre visibile in alto durante lo scorrimento */
+details.colonna[open] > summary{position:sticky;top:var(--alt-header,56px);z-index:5;background:var(--card);border-radius:12px 12px 0 0;border-bottom:1px solid var(--bordo);box-shadow:0 6px 10px -6px rgba(0,0,0,.6);}
 details.colonna .contenuto{padding:0 10px 6px;}
 details.colonna .card{background:var(--card2);}
 .frecce{display:flex;gap:8px;margin-top:10px;}
@@ -207,7 +210,7 @@ details.colonna .card{background:var(--card2);}
 <!-- ================= APP ================= -->
 <div id="app" hidden>
   <header>
-    <h1>Hunter <small>v2.3</small></h1>
+    <h1>Hunter <small>v2.4</small></h1>
     <button type="button" id="btnAggiorna">⟳ Aggiorna</button>
     <button type="button" id="btnEsci">Esci</button>
   </header>
@@ -369,7 +372,7 @@ details.colonna .card{background:var(--card2);}
 // HUNTER - app web - versione 2.2 (Dashboard: richiami compatti a scomparsa; proposta 48)
 // =============================================================
 const API = "https://hunter-api.mvmymail.workers.dev";
-const VERSIONE_APP = "2.3";
+const VERSIONE_APP = "2.4";
 const SEGNALI = ["Trasloco", "Successione", "Separazione", "Trasferimento", "Vendita Privato", "Sgombero", "Affitto da privato", "Ribasso prezzo", "Annuncio fermo", "Cambio casa", "Altro"];
 const FASI = ["Nuova Notizia", "Da Contattare", "Contattato", "Appuntamento", "Valutazione", "Incarico", "Venduto"];
 const PRIORITA = ["Alta", "Media", "Bassa"];
@@ -784,6 +787,10 @@ function campiNotiziaHTML(p, l) {
       '<label>Fonte<select id="' + p + '-fonte">' + opzioni(FONTI, l.fonte || "Facebook") + '</select></label>' +
       '<label>Amministratore<select id="' + p + '-amministratoreId">' + opzioniAmministratori(l.amministratoreId || "") + '</select></label>' +
     '</div>' +
+    '<label>Origine (decide il colore)<select id="' + p + '-origine">' +
+      '<option value="">— decide Hunter —</option>' +
+      Object.keys(ORIGINI).map(function (k) { return '<option value="' + k + '"' + (l.origine === k ? " selected" : "") + '>' + ORIGINI[k].nome + '</option>'; }).join("") +
+    '</select></label>' +
     '<label>Gruppo / ricerca / dettaglio fonte<input id="' + p + '-gruppo" maxlength="200" value="' + esc(l.gruppo) + '"></label>' +
     '<label>Link profilo o post (Facebook, Instagram, LinkedIn)<input id="' + p + '-facebookUrl" inputmode="url" autocapitalize="off" maxlength="500" value="' + esc(l.facebookUrl) + '" placeholder="https://..."></label>' +
     '<label>Link annuncio o pagina web<input id="' + p + '-linkAnnuncio" inputmode="url" autocapitalize="off" maxlength="500" value="' + esc(l.linkAnnuncio) + '" placeholder="https://..."></label>' +
@@ -819,7 +826,8 @@ function leggiCampiNotizia(p) {
     esito: $(p + "-esito").value.trim(),
     note: $(p + "-note").value.trim(),
     telefono: $(p + "-telefono").value.trim(),
-    testoOriginale: $(p + "-testoOriginale").value.trim()
+    testoOriginale: $(p + "-testoOriginale").value.trim(),
+    origine: $(p + "-origine").value
   };
 }
 
@@ -957,6 +965,8 @@ $("formNuovo").addEventListener("submit", async function (ev) {
     if (!procedi) { b.disabled = false; return; }
     if (radarInCorso) dati.radarId = radarInCorso;
     if (promemoriaInCorso) dati.promemoriaId = promemoriaInCorso;
+    // Proposta 54 B: la notizia eredita il colore della segnalazione da cui nasce
+    if (!dati.origine) dati.origine = radarInCorso ? "radar" : promemoriaInCorso ? "subito" : "manuale";
     const daPromemoria = promemoriaInCorso;
     const r = await api("POST", "/leads", dati);
     radarInCorso = null;
@@ -979,16 +989,18 @@ $("formNuovo").addEventListener("submit", async function (ev) {
 });
 
 // ---------------- Proposta 47: colori ----------------
+// Proposta 54 B: 4 flussi = 4 colori
 const ORIGINI = {
-  radar: { cls: "o-radar", nome: "📡 Da Radar di zona" },
-  auto: { cls: "o-auto", nome: "🤖 Fonte automatica" },
+  manuale: { cls: "o-manuale", nome: "🟡 Inserita da voi" },
+  radar: { cls: "o-radar", nome: "🟢 Da Radar di zona" },
   subito: { cls: "o-subito", nome: "🟠 Da Subito" },
-  manuale: { cls: "o-manuale", nome: "✍️ Inserita a mano" }
+  auto: { cls: "o-auto", nome: "🟣 Fonte automatica" }
 };
 function origineNotizia(l) {
+  if (l.origine && ORIGINI[l.origine]) return l.origine;   // scelta registrata
   if (l.origineRadar || l.fonte === "Radar di zona") return "radar";
-  if (/subito\.it/i.test(String(l.linkAnnuncio || "")) || /subito/i.test(String(l.portale || ""))) return "subito";
   if (l.automatica) return "auto";
+  if (/subito\.it/i.test(String(l.linkAnnuncio || "")) || /subito/i.test(String(l.portale || ""))) return "subito";
   return "manuale";
 }
 function classeFase(f) {
@@ -2004,6 +2016,15 @@ $("btnSalvaImp").addEventListener("click", async function () {
 
 // ---------------- Avvio ----------------
 costruisciFormNuovo();
+// Trattative: il nome della fase resta visibile sotto l'intestazione durante lo scorrimento
+function altezzaIntestazione() {
+  const h = document.querySelector("header");
+  if (h && h.offsetHeight) document.documentElement.style.setProperty("--alt-header", h.offsetHeight + "px");
+}
+window.addEventListener("resize", altezzaIntestazione);
+window.addEventListener("orientationchange", function () { setTimeout(altezzaIntestazione, 300); });
+document.addEventListener("click", function () { setTimeout(altezzaIntestazione, 50); });
+altezzaIntestazione();
 riempiFiltri();
 renderTutto();
 (function avvio() {
