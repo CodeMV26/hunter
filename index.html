@@ -209,6 +209,17 @@ details.colonna .card{background:var(--card2);}
 .numero.b-arancio{border-color:#fb923c;background:#2b1c10;}.numero.b-arancio .val{color:#fdba74;}
 .numero.b-viola{border-color:#a78bfa;background:#1d1a2e;}.numero.b-viola .val{color:#c4b5fd;}
 .numero.b-verde{border-color:#16a34a;background:#0f2418;}.numero.b-verde .val{color:#4ade80;}
+
+/* Proposta 59: avvisi Google Alerts */
+.avvisi-box{background:rgba(0,0,0,.25);border-radius:10px;padding:10px 12px;margin:10px 0 12px;}
+.avvisi-box h4{margin:0 0 8px;font-size:15px;color:#4ade80;}
+.avviso-riga{border-top:1px solid #1f4d2c;padding:8px 0;}
+.avviso-riga:first-of-type{border-top:none;}
+.avviso-testo{font-weight:700;word-break:break-word;}
+.avviso-stato{font-size:13px;color:var(--testo2);margin:3px 0 6px;}
+.avviso-stato.ok{color:#86efac;}.avviso-stato.muto{color:#fcd34d;}.avviso-stato.extra{color:#93c5fd;}
+.avviso-azioni{display:flex;gap:8px;flex-wrap:wrap;}
+.avvisi-box .btn{background:#166534;color:#f0fdf4;}
 </style>
 </head>
 <body>
@@ -229,7 +240,7 @@ details.colonna .card{background:var(--card2);}
 <!-- ================= APP ================= -->
 <div id="app" hidden>
   <header>
-    <h1>Hunter <small>v2.5</small></h1>
+    <h1>Hunter <small>v2.6</small></h1>
     <button type="button" id="btnAggiorna">⟳ Aggiorna</button>
     <button type="button" id="btnEsci">Esci</button>
   </header>
@@ -351,6 +362,9 @@ details.colonna .card{background:var(--card2);}
         <div class="testo-aiuto">⚠️ Spegnendolo si fermano le NZR e anche le notizie automatiche 🟣 da Google. Si salva al tocco.</div>
         <label>Comuni del Radar (un comune per riga)<textarea id="impComuniRadar" rows="6"></textarea></label>
         <div class="testo-aiuto">Entrano nel Radar solo le notizie che citano uno di questi comuni e parlano di case.</div>
+        <label>📋 Avvisi Google Alerts creati (account hunternotizie) – uno per riga, scritti come su Google<textarea id="impAvvisi" rows="5" placeholder="&quot;Melzo&quot; (affitto OR vendita OR appartamento OR casa)"></textarea></label>
+        <div class="testo-aiuto">Il salvataggio di comuni e avvisi avviene con 💾 Salva Radar. Sotto vedi lo stato di ogni avviso, ricavato dalle email arrivate.</div>
+        <div class="avvisi-box" id="listaAvvisi"></div>
         <div class="fuori">🔗 <b>Dove si regola fuori da Hunter:</b> Google Alerts, account <b>hunternotizie@gmail.com</b>. Un avviso per ogni comune da cercare.<br><a href="https://www.google.com/alerts" target="_blank" rel="noopener noreferrer">Apri Google Alerts ↗</a></div>
         <button type="button" class="btn largo fl-btn" id="btnSalvaRadar">💾 Salva Radar</button>
       </div>
@@ -413,7 +427,7 @@ details.colonna .card{background:var(--card2);}
 // HUNTER - app web - versione 2.2 (Dashboard: richiami compatti a scomparsa; proposta 48)
 // =============================================================
 const API = "https://hunter-api.mvmymail.workers.dev";
-const VERSIONE_APP = "2.5";
+const VERSIONE_APP = "2.6";
 const SEGNALI = ["Trasloco", "Successione", "Separazione", "Trasferimento", "Vendita Privato", "Sgombero", "Affitto da privato", "Ribasso prezzo", "Annuncio fermo", "Cambio casa", "Altro"];
 const FASI = ["Nuova Notizia", "Da Contattare", "Contattato", "Appuntamento", "Valutazione", "Incarico", "Venduto"];
 const PRIORITA = ["Alta", "Media", "Bassa"];
@@ -465,7 +479,8 @@ let leads = [];
 let amministratori = [];
 let radar = [];
 const FONTI_DEFAULT = { subito: true, idealista: true, immobiliare: true, googleAlerts: true };
-let impostazioni = { fontiAttive: Object.assign({}, FONTI_DEFAULT), zonePreferite: [], paroleChiave: [], gruppiFacebook: [], comuniRadar: [] };
+let impostazioni = { fontiAttive: Object.assign({}, FONTI_DEFAULT), zonePreferite: [], paroleChiave: [], gruppiFacebook: [], comuniRadar: [], avvisiGoogle: [] };
+let avvisiRilevati = [];       // Proposta 59: statistiche degli avvisi Google dalle email
 let versioneWorker = "";
 let schedaTipo = null;
 let schedaId = null;
@@ -755,8 +770,11 @@ async function caricaTutto() {
       zonePreferite: r[3].zonePreferite || [],
       paroleChiave: r[3].paroleChiave || [],
       gruppiFacebook: r[3].gruppiFacebook || [],
-      comuniRadar: r[3].comuniRadar || []
+      comuniRadar: r[3].comuniRadar || [],
+      avvisiGoogle: r[3].avvisiGoogle || []
     };
+    // Proposta 59: avvisi Google riconosciuti dalle email (se il Worker non è aggiornato, si va avanti)
+    try { avvisiRilevati = (await api("GET", "/avvisi-google")).avvisi || []; } catch (e) { avvisiRilevati = []; }
     if (!versioneWorker) {
       try { versioneWorker = (await api("GET", "/verifica")).versione || ""; } catch (e) {}
     }
@@ -1997,6 +2015,85 @@ function riempiImpostazioni() {
   $("impParole").value = impostazioni.paroleChiave.join("\n");
   $("impGruppi").value = impostazioni.gruppiFacebook.map(function (g) { return g.nome + " | " + g.url; }).join("\n");
   $("impComuniRadar").value = (impostazioni.comuniRadar || []).join("\n");
+  $("impAvvisi").value = (impostazioni.avvisiGoogle || []).join("\n");
+  renderAvvisi();
+}
+
+// ---------------- Proposta 59: avvisi Google Alerts ----------------
+function normAvviso(s) {
+  return String(s || "").toLowerCase().replace(/[“”„«»]/g, '"').replace(/\s+/g, " ").trim();
+}
+function testoSuggerito(comune) {
+  return '"' + comune + '" (affitto OR vendita OR appartamento OR casa)';
+}
+function renderAvvisi() {
+  const box = $("listaAvvisi");
+  if (!box) return;
+  const elenco = impostazioni.avvisiGoogle || [];
+  const perTesto = {};
+  avvisiRilevati.forEach(function (a) { perTesto[normAvviso(a.ricerca)] = a; });
+  const adesso = Date.now();
+  function rigaAzioni(testo, aggiungi) {
+    return '<div class="avviso-azioni">' +
+      '<button type="button" class="btn piccolo" data-avviso-copia="' + esc(testo) + '">📋 Copia testo</button>' +
+      (aggiungi ? '<button type="button" class="btn piccolo" data-avviso-aggiungi="' + esc(testo) + '">➕ Aggiungi all\'elenco</button>' : "") +
+      '<a class="btn piccolo" href="https://www.google.com/alerts" target="_blank" rel="noopener noreferrer">Apri Google Alerts ↗</a>' +
+    '</div>';
+  }
+  function statistiche(a) {
+    return '<br>🟢 in Radar ' + a.radar + ' · 🟣 notizie ' + a.notizie + ' · scartati ' + a.scartati + ' · doppi ' + a.doppi + ' (totale da quando Hunter conta)';
+  }
+  let h = '<h4>Stato degli avvisi</h4>';
+  if (!elenco.length) h += '<div class="avviso-stato">Nessun avviso nel vostro elenco: scrivili nel campo qui sopra e premi 💾 Salva Radar.</div>';
+  const registrati = {};
+  elenco.forEach(function (t) {
+    registrati[normAvviso(t)] = true;
+    const a = perTesto[normAvviso(t)];
+    let stato;
+    if (a && a.ultimaEmail) {
+      const giorni = Math.floor((adesso - Date.parse(a.ultimaEmail)) / 86400000);
+      stato = giorni <= 14
+        ? '<div class="avviso-stato ok">✅ Ultima email ' + esc(formattaData(a.ultimaEmail)) + ' · ' + a.risultati7 + ' risultati in 7 gg. (' + a.risultati30 + ' in 30 gg.)' + statistiche(a) + '</div>'
+        : '<div class="avviso-stato muto">⏳ Nessuna email da ' + giorni + ' giorni (ultima ' + esc(formattaData(a.ultimaEmail)) + '): forse va riscritto' + statistiche(a) + '</div>';
+    } else {
+      stato = '<div class="avviso-stato muto">⏳ Nessuna email ricevuta finora (Hunter le conta da quando è attivo il Worker v2.3). Se resta così, forse il testo è troppo stretto.</div>';
+    }
+    h += '<div class="avviso-riga"><div class="avviso-testo">' + esc(t) + '</div>' + stato + rigaAzioni(t, false) + '</div>';
+  });
+  // Avvisi che arrivano ma non sono nell'elenco
+  avvisiRilevati.forEach(function (a) {
+    if (registrati[normAvviso(a.ricerca)]) return;
+    h += '<div class="avviso-riga"><div class="avviso-testo">' + esc(a.ricerca) + '</div>' +
+      '<div class="avviso-stato extra">❓ Arriva ma non è nel vostro elenco · ultima email ' + esc(formattaData(a.ultimaEmail)) + ' · ' + a.risultati7 + ' risultati in 7 gg.</div>' +
+      rigaAzioni(a.ricerca, true) + '</div>';
+  });
+  // Comuni del Radar senza avviso
+  const testi = elenco.concat(avvisiRilevati.map(function (a) { return a.ricerca; })).map(normAvviso);
+  const scoperti = (impostazioni.comuniRadar || []).filter(function (c) {
+    const n = normAvviso(c);
+    return !testi.some(function (t) { return t.indexOf(n) !== -1; });
+  });
+  if (scoperti.length) {
+    h += '<h4 style="margin-top:12px">⚠️ Comuni del Radar senza avviso Google</h4>';
+    scoperti.forEach(function (c) {
+      const t = testoSuggerito(c);
+      h += '<div class="avviso-riga"><div class="avviso-testo">⚠️ Nessun avviso per ' + esc(c) + '</div>' +
+        '<div class="avviso-stato">Testo pronto: <b>' + esc(t) + '</b></div>' + rigaAzioni(t, true) + '</div>';
+    });
+  }
+  box.innerHTML = h;
+}
+function copiaTesto(t) {
+  function vecchioModo() {
+    const ta = document.createElement("textarea");
+    ta.value = t; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); avviso("📋 Testo copiato"); } catch (e) { avviso("Copia non riuscita: tieni premuto sul testo e copia a mano", true); }
+    document.body.removeChild(ta);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(t).then(function () { avviso("📋 Testo copiato: incollalo in Google Alerts"); }, vecchioModo);
+  } else vecchioModo();
 }
 
 function righe(testo) {
@@ -2031,8 +2128,9 @@ document.querySelectorAll(".fonte-auto").forEach(function (c) {
 });
 
 // Proposta 56/52: comuni del Radar
-$("btnSalvaRadar").addEventListener("click", async function () {
+async function salvaRadar(messaggio) {
   const comuni = righe($("impComuniRadar").value);
+  const avvisi = righe($("impAvvisi").value);
   if (!comuni.length) { avviso("Scrivi almeno un comune (uno per riga)", true); return; }
   const b = $("btnSalvaRadar");
   b.disabled = true;
@@ -2041,16 +2139,31 @@ $("btnSalvaRadar").addEventListener("click", async function () {
       zonePreferite: impostazioni.zonePreferite,
       paroleChiave: impostazioni.paroleChiave,
       gruppiFacebook: impostazioni.gruppiFacebook,
-      comuniRadar: comuni
+      comuniRadar: comuni,
+      avvisiGoogle: avvisi
     });
     impostazioni.comuniRadar = (r.impostazioni && r.impostazioni.comuniRadar) || comuni;
+    impostazioni.avvisiGoogle = (r.impostazioni && r.impostazioni.avvisiGoogle) || avvisi;
     riempiImpostazioni();
     await caricaTutto();
-    avviso("✅ Comuni del Radar salvati");
+    avviso(messaggio || "✅ Comuni del Radar e avvisi Google salvati");
   } catch (e) {
     gestisciErrore(e);
   } finally {
     b.disabled = false;
+  }
+}
+$("btnSalvaRadar").addEventListener("click", function () { salvaRadar(); });
+$("listaAvvisi").addEventListener("click", function (ev) {
+  const c = ev.target.closest("[data-avviso-copia]");
+  if (c) { copiaTesto(c.dataset.avvisoCopia); return; }
+  const g = ev.target.closest("[data-avviso-aggiungi]");
+  if (g) {
+    const t = g.dataset.avvisoAggiungi;
+    const att = righe($("impAvvisi").value);
+    if (!att.some(function (x) { return normAvviso(x) === normAvviso(t); })) att.push(t);
+    $("impAvvisi").value = att.join("\n");
+    salvaRadar("✅ Aggiunto all'elenco. Ricorda di crearlo anche su Google Alerts, se non c'è già");
   }
 });
 
