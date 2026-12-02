@@ -220,6 +220,10 @@ details.colonna .card{background:var(--card2);}
 .avviso-stato.ok{color:#86efac;}.avviso-stato.muto{color:#fcd34d;}.avviso-stato.extra{color:#93c5fd;}
 .avviso-azioni{display:flex;gap:8px;flex-wrap:wrap;}
 .avvisi-box .btn{background:#166534;color:#f0fdf4;}
+
+/* Proposta 61: gruppi Facebook uno sotto l'altro, link che vanno a capo */
+.canali.una-colonna{grid-template-columns:minmax(0,1fr);}
+.canali.una-colonna .chip{overflow-wrap:anywhere;word-break:break-word;}
 </style>
 </head>
 <body>
@@ -240,7 +244,7 @@ details.colonna .card{background:var(--card2);}
 <!-- ================= APP ================= -->
 <div id="app" hidden>
   <header>
-    <h1>Hunter <small>v2.6</small></h1>
+    <h1>Hunter <small>v2.7</small></h1>
     <button type="button" id="btnAggiorna">⟳ Aggiorna</button>
     <button type="button" id="btnEsci">Esci</button>
   </header>
@@ -427,7 +431,7 @@ details.colonna .card{background:var(--card2);}
 // HUNTER - app web - versione 2.2 (Dashboard: richiami compatti a scomparsa; proposta 48)
 // =============================================================
 const API = "https://hunter-api.mvmymail.workers.dev";
-const VERSIONE_APP = "2.6";
+const VERSIONE_APP = "2.7";
 const SEGNALI = ["Trasloco", "Successione", "Separazione", "Trasferimento", "Vendita Privato", "Sgombero", "Affitto da privato", "Ribasso prezzo", "Annuncio fermo", "Cambio casa", "Altro"];
 const FASI = ["Nuova Notizia", "Da Contattare", "Contattato", "Appuntamento", "Valutazione", "Incarico", "Venduto"];
 const PRIORITA = ["Alta", "Media", "Bassa"];
@@ -1481,7 +1485,7 @@ function renderGruppi() {
     $("ricercaGruppi").innerHTML = '<div class="vuoto">Aggiungi i gruppi Facebook (per esempio i "Sei di… se") in ⚙️ Impostazioni.</div>';
     return;
   }
-  $("ricercaGruppi").innerHTML = '<div class="canali">' + gruppi.map(function (g) {
+  $("ricercaGruppi").innerHTML = '<div class="canali una-colonna">' + gruppi.map(function (g) {
     const base = urlGruppo(g.url);
     const chiave = "grp:" + base + "|" + p;
     return '<div class="canale">' +
