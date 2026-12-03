@@ -259,6 +259,21 @@ details.colonna .card{background:var(--card2);}
 .esclusi-box .r{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #3f1d1d;font-size:14px;}
 .esclusi-box .r:first-of-type{border-top:none;}
 .r .azioni-r{display:flex;gap:6px;align-items:center;flex:none;}
+
+/* Proposte 62 · 66 · 67 · 68 */
+#avviso.giallo-avviso{background:#713f12;border-color:#ca8a04;color:#fef9c3;}
+.inc-box{border:1px solid #a16207;border-radius:12px;background:#1f1c0e;padding:12px 14px;margin-bottom:12px;}
+.btn-incolla{width:100%;background:#ca8a04;color:#1c1400;font-weight:800;font-size:17px;border:none;border-radius:12px;padding:14px;cursor:pointer;}
+.passi{font-size:13px;color:var(--testo2);margin:8px 0 0 18px;padding:0;}
+.riconosciuto{font-size:13px;margin-top:10px;line-height:1.6;color:var(--testo2);}
+.riconosciuto .ok{color:#86efac;}
+.bozza{font-size:12px;color:var(--grigio);text-align:right;margin-top:6px;}
+.etic-dc{display:inline-block;background:#facc15;color:#1c1400;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:800;margin-left:6px;}
+.canale .ultima .codice{display:block;color:#6b7280;font-size:11px;overflow-wrap:anywhere;}
+.gr-riga{border:1px solid #5c4d0f;border-radius:10px;padding:10px;margin-bottom:8px;background:rgba(0,0,0,.2);}
+.gr-riga input{margin-bottom:6px;}
+.gr-riga input.manca{border-color:#facc15;background:#2a2410;}
+.gr-az{display:flex;gap:8px;justify-content:flex-end;}
 </style>
 </head>
 <body>
@@ -279,7 +294,7 @@ details.colonna .card{background:var(--card2);}
 <!-- ================= APP ================= -->
 <div id="app" hidden>
   <header>
-    <h1>Hunter <small>v2.9</small></h1>
+    <h1>Hunter <small>v2.10</small></h1>
     <button type="button" id="btnAggiorna">⟳ Aggiorna</button>
     <button type="button" id="btnEsci">Esci</button>
   </header>
@@ -344,6 +359,15 @@ details.colonna .card{background:var(--card2);}
       <div id="ricercaGruppi"></div>
 
       <h3>🧠 Incolla un post o un annuncio</h3>
+      <div class="inc-box">
+        <button type="button" class="btn-incolla" id="btnIncolla">📋 Incolla dagli appunti</button>
+        <ol class="passi">
+          <li>Sul post o sull'annuncio copia il <b>link</b> (o il testo)</li>
+          <li>Torna qui e tocca <b>📋 Incolla</b>: Hunter lo mette nel campo giusto</li>
+          <li>Puoi incollare più volte: il testo si <b>aggiunge</b></li>
+        </ol>
+        <div class="riconosciuto" id="incRiconosciuto" hidden></div>
+      </div>
       <div class="card">
         <label>Testo<textarea id="testoPost" placeholder="Incolla qui il testo copiato…"></textarea></label>
         <label>Link al post, profilo o annuncio<input id="linkPost" inputmode="url" autocapitalize="off" placeholder="https://..."></label>
@@ -351,6 +375,10 @@ details.colonna .card{background:var(--card2);}
         <div class="azioni-card">
           <button type="button" class="btn" id="btnAnalizza">🧠 Analizza e prepara</button>
           <button type="button" class="btn secondario" id="btnScarta">🗑 Scarta questo link</button>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+          <button type="button" class="btn secondario piccolo" id="btnSvuota">✖ Svuota i campi</button>
+          <span class="bozza" id="bozzaInfo"></span>
         </div>
       </div>
     </section>
@@ -406,7 +434,9 @@ details.colonna .card{background:var(--card2);}
         <label>Zone della Ricerca (un comune per riga)<textarea id="impZone" placeholder="Milano&#10;Sesto San Giovanni&#10;Cinisello Balsamo"></textarea></label>
         <div class="testo-aiuto">Compaiono nel menu Zona della pagina 🔎 Ricerca e aiutano a riconoscere il comune. Le notizie in queste zone ricevono +10 punti.</div>
         <label>Parole chiave (una per riga)<textarea id="impParole"></textarea></label>
-        <label>Gruppi Facebook (uno per riga: Nome | link)<textarea id="impGruppi" placeholder="Sei di Sesto se... | https://www.facebook.com/groups/123456789"></textarea></label>
+        <div class="etichetta-campo">👥 Gruppi Facebook</div>
+        <div id="listaGruppiImp"></div>
+        <button type="button" class="btn secondario piccolo" id="btnAggiungiGruppo" style="margin-bottom:12px">➕ Aggiungi gruppo</button>
         <div class="testo-aiuto">Il link si copia dalla barra degli indirizzi aprendo il gruppo su Facebook.</div>
         <button type="button" class="btn largo fl-btn" id="btnSalvaImp">💾 Salva Ricerca</button>
       </div>
@@ -482,7 +512,7 @@ details.colonna .card{background:var(--card2);}
 // HUNTER - app web - versione 2.2 (Dashboard: richiami compatti a scomparsa; proposta 48)
 // =============================================================
 const API = "https://hunter-api.mvmymail.workers.dev";
-const VERSIONE_APP = "2.9";
+const VERSIONE_APP = "2.10";
 const SEGNALI = ["Trasloco", "Successione", "Separazione", "Trasferimento", "Vendita Privato", "Sgombero", "Affitto da privato", "Ribasso prezzo", "Annuncio fermo", "Cambio casa", "Altro"];
 const FASI = ["Nuova Notizia", "Da Contattare", "Contattato", "Appuntamento", "Valutazione", "Incarico", "Venduto"];
 const PRIORITA = ["Alta", "Media", "Bassa"];
@@ -510,27 +540,37 @@ const REGOLE_SEGNALI = [
   ["Cambio casa", /casa pi[uù] grande|casa pi[uù] piccola|pi[uù] spazio|arriva un bimb|aspettiamo un/i]
 ];
 const REGEX_VENDITA = /vendo\s+(casa|appartamento|monolocale|bilocale|trilocale|quadrilocale|villa|attico)|vendesi|vendita\s+(da\s+)?privat/i;
+// Proposta 62 d: segnali tipici delle agenzie
+const REGEX_AGENZIA = /agenzia immobiliare|la tua agenzia|agenzia di fiducia|nostra agenzia|prenota (il tuo |un )?appuntamento|prezzo introvabile|occasione imperdibile|tecnocasa|tempocasa|gabetti|re\/?max|frimm|engel\s*&?\s*v|grimaldi|coldwell|professionecasa|toscano immobiliare|info@[a-z0-9-]+\.(it|com)|p\.?\s?iva/i;
 const REGEX_NO_AGENZIE = /(no|niente|astenersi|esclus[ei])\s+(perditempo\s+(e|o|ed)\s+)?agenzi|no\s+intermediari|non\s+agenzie|solo\s+privati/i;
 
 // ---------------- Canali di ricerca ----------------
 function enc(s) { return encodeURIComponent(s); }
 function google(q, periodo) { return "https://www.google.com/search?q=" + enc(q) + "&tbs=qdr:" + periodo; }
-function googleSito(sito, p, z, periodo) { return google("site:" + sito + ' "' + p + '" "' + z + '"', periodo); }
+// Proposta 62 c: esclusioni automatiche nei canali che passano da Google
+function esclusioni(p) {
+  const t = String(p || "").toLowerCase();
+  if (/\bcerc/.test(t)) return ' -vendesi -"in vendita" -agenzia -immobiliare';
+  if (/affitt|locazion/.test(t)) return ' -vendesi -"in vendita" -ufficio -capannone';
+  if (/vend/.test(t)) return ' -affitto -affittasi -"in affitto" -ufficio -capannone';
+  return "";
+}
+function googleSito(sito, p, z, periodo) { return google("site:" + sito + ' "' + p + '" "' + z + '"' + esclusioni(p), periodo); }
 function hashtag(s) { return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, ""); }
 const FILTRO_RECENTI = btoa(JSON.stringify({ "recent_posts:0": JSON.stringify({ name: "recent_posts", args: "" }) }));
 
 const CANALI = [
   { k: "fb_gruppi", nome: "Facebook – gruppi", fonte: "Facebook", soloGiro: true },
-  { k: "fb_post", nome: "Facebook – post recenti", fonte: "Facebook", url: function (p, z) { return "https://www.facebook.com/search/posts/?q=" + enc(p + " " + z) + "&filters=" + enc(FILTRO_RECENTI); } },
+  { k: "fb_post", nome: "Facebook – post recenti", fonte: "Facebook", url: function (p, z) { return "https://www.facebook.com/search/posts/?q=" + enc('"' + p + '" "' + z + '"') + "&filters=" + enc(FILTRO_RECENTI); } },
   { k: "fb_market", nome: "Marketplace", fonte: "Facebook", url: function (p, z) { return "https://www.facebook.com/marketplace/search/?query=" + enc(p + " " + z); } },
   { k: "subito", nome: "Subito", fonte: "Annunci", url: function (p, z) { return googleSito("subito.it", p, z, "w"); } },
   { k: "secondamano", nome: "Secondamano", fonte: "Annunci", url: function (p, z) { return googleSito("secondamano.it", p, z, "m"); } },
-  { k: "wallabakeca", nome: "Wallapop / Bakeca", fonte: "Annunci", url: function (p, z) { return google('(site:wallapop.com OR site:bakeca.it) "' + p + '" "' + z + '"', "m"); } },
+  { k: "wallabakeca", nome: "Wallapop / Bakeca", fonte: "Annunci", url: function (p, z) { return google('(site:wallapop.com OR site:bakeca.it) "' + p + '" "' + z + '"' + esclusioni(p), "m"); } },
   { k: "cessioni", nome: "Cessioni attività", fonte: "Annunci", url: function (p, z) { return google('("cedo attività" OR "cessione attività" OR "vendo attività") "' + z + '"', "m"); } },
   { k: "reddit", nome: "Reddit r/milano", fonte: "Web", url: function (p, z) { return "https://www.reddit.com/r/milano/search/?q=" + enc(p) + "&sort=new"; } },
   { k: "linkedin", nome: "LinkedIn – post", fonte: "LinkedIn", url: function (p, z) { return "https://www.linkedin.com/search/results/content/?keywords=" + enc(p + " " + z) + "&sortBy=" + enc('["date_posted"]'); } },
   { k: "instagram", nome: "Instagram – hashtag", fonte: "Instagram", url: function (p, z) { return "https://www.instagram.com/explore/tags/" + hashtag(p + z) + "/"; } },
-  { k: "google", nome: "Google – 7 giorni", fonte: "Web", url: function (p, z) { return google('"' + p + '" "' + z + '"', "w"); } },
+  { k: "google", nome: "Google – 7 giorni", fonte: "Web", url: function (p, z) { return google('"' + p + '" "' + z + '"' + esclusioni(p), "w"); } },
   { k: "news", nome: "Google News – zona", fonte: "Radar di zona", url: function (p, z) { return "https://news.google.com/search?q=" + enc(z + " chiusura OR trasferimento OR cantiere") + "&hl=it&gl=IT&ceid=IT%3Ait"; } }
 ];
 
@@ -621,10 +661,10 @@ function fonteDaLink(u) {
 function avviso(msg, errore) {
   const a = $("avviso");
   a.textContent = msg;
-  a.className = errore ? "errore-avviso" : "";
+  a.className = errore === "giallo" ? "giallo-avviso" : errore ? "errore-avviso" : "";
   a.hidden = false;
   clearTimeout(avviso.timer);
-  avviso.timer = setTimeout(function () { a.hidden = true; }, errore ? 4500 : 2800);
+  avviso.timer = setTimeout(function () { a.hidden = true; }, errore === "giallo" ? 9000 : errore ? 4500 : 2800);
 }
 
 function opzioni(lista, selezionato, vuota) {
@@ -1555,6 +1595,16 @@ function renderCanali() {
   }).join("");
 }
 
+function nomeGruppo(g) {
+  const n = String((g && g.nome) || "").trim();
+  return n && n !== g.url && !/^https?:\/\//i.test(n) && !/facebook\.com/i.test(n) ? n : "";
+}
+function codiceGruppo(url) {
+  const s = String(url || "");
+  const m = s.match(/\/groups\/([^/?#]+)/) || s.match(/\/share\/g\/([^/?#]+)/);
+  return m ? "facebook · " + m[1] : s.replace(/^https?:\/\/(www\.)?/i, "").slice(0, 40);
+}
+
 function renderGruppi() {
   const gruppi = impostazioni.gruppiFacebook;
   const p = parolaScelta();
@@ -1563,13 +1613,18 @@ function renderGruppi() {
     $("ricercaGruppi").innerHTML = '<div class="vuoto">Aggiungi i gruppi Facebook (per esempio i "Sei di… se") in ⚙️ Impostazioni.</div>';
     return;
   }
-  $("ricercaGruppi").innerHTML = '<div class="canali una-colonna">' + gruppi.map(function (g) {
+  // Proposta 68: nome del gruppo in grande, link breve in piccolo
+  let senzaNome = 0;
+  $("ricercaGruppi").innerHTML = '<div class="canali una-colonna">' + gruppi.map(function (g, i) {
     const base = urlGruppo(g.url);
     const chiave = "grp:" + base + "|" + p;
+    const nome = nomeGruppo(g);
+    if (!nome) senzaNome++;
     return '<div class="canale">' +
-      '<a class="chip" target="_blank" rel="noopener noreferrer" data-traccia="' + esc(chiave) + '" data-canale="fb_gruppi" href="' + esc(base + "/search/?q=" + encodeURIComponent(p)) + '">' + esc(g.nome) + '</a>' +
-      '<span class="ultima">' + esc(formattaUltima(u[chiave])) + '</span></div>';
-  }).join("") + '</div>';
+      '<a class="chip" target="_blank" rel="noopener noreferrer" data-traccia="' + esc(chiave) + '" data-canale="fb_gruppi" href="' + esc(base + "/search/?q=" + encodeURIComponent(p)) + '">👥 ' + esc(nome || "Gruppo Facebook " + (i + 1)) + '</a>' +
+      '<span class="ultima">' + esc(formattaUltima(u[chiave])) + '<span class="codice">' + esc(codiceGruppo(g.url)) + '</span></span></div>';
+  }).join("") + '</div>' +
+    (senzaNome ? '<p class="testo-aiuto">✏️ ' + senzaNome + (senzaNome === 1 ? " gruppo non ha" : " gruppi non hanno") + ' ancora un nome: scrivilo in ⚙️ Impostazioni, riquadro 🟡.</p>' : "");
 }
 
 function statoGiro() {
@@ -1654,9 +1709,44 @@ function datiDaLink(link) {
 $("btnAnalizza").addEventListener("click", function () { analizza(); });
 
 // Restituisce true se il modulo "Nuova notizia" è stato preparato
+// Proposta 66 a: separa l'indirizzo dal testo condiviso dalle app ("titolo + link")
+function estraiLink(s) {
+  const t = String(s || "");
+  const m = t.match(/https?:\/\/[^\s<>"'«»]+/i) || t.match(/\bwww\.[a-z0-9-]+\.[a-z]{2,}[^\s<>"'«»]*/i);
+  if (!m) return { link: "", resto: t.trim() };
+  const link = m[0].replace(/[.,;:!?)\]]+$/, "");
+  const resto = (t.slice(0, m.index) + " " + t.slice(m.index + m[0].length)).replace(/\s+/g, " ").trim();
+  return { link: link, resto: resto };
+}
+function titoloCondiviso(resto) {
+  return String(resto || "")
+    .replace(/^(www\.)?[a-z0-9-]+\.(it|com|net|org)\.?\s*[-–:·]?\s*/i, "")
+    .replace(/^[\s\-–:·|.,]+|[\s\-–:·|.,]+$/g, "")
+    .slice(0, 200);
+}
+// Proposta 66 a: pulisce il campo Link (il testo in più va nel campo Testo)
+function sistemaCampoLink() {
+  const v = $("linkPost").value.trim();
+  if (!v || /^https?:\/\/\S+$/i.test(v)) return;
+  const e = estraiLink(v);
+  if (!e.link) return;
+  $("linkPost").value = e.link;
+  if (e.resto && $("testoPost").value.indexOf(e.resto) === -1) {
+    $("testoPost").value = ($("testoPost").value.trim() ? $("testoPost").value.trim() + "\n\n" : "") + e.resto;
+  }
+  salvaBozza();
+}
+
 async function analizza() {
+  sistemaCampoLink();
+  // se il link è dentro al testo e il campo Link è vuoto, lo prende da lì
+  if (!$("linkPost").value.trim()) {
+    const e = estraiLink($("testoPost").value);
+    if (e.link) { $("linkPost").value = e.link; $("testoPost").value = e.resto; }
+  }
   const testoIncollato = $("testoPost").value.trim();
   const link = conLinkCompleto($("linkPost").value);
+  const titoloInTesto = testoIncollato.length <= 200 ? titoloCondiviso(testoIncollato) : "";
   if (!testoIncollato && !link) { avviso("Incolla il testo e/o il link", true); return; }
   const b = $("btnAnalizza");
   b.disabled = true;
@@ -1676,12 +1766,8 @@ async function analizza() {
       if (ant && !ant.ok) ant = null;
       datiUrl = datiDaLink(link);
     }
-    if (link && !testoIncollato && !ant) {
-      // Nulla di leggibile: si resta in Ricerca, con il link ancora nel campo
-      avviso("⚠️ Non sono riuscito a leggere la pagina dell'annuncio. Aprilo, seleziona tutto il testo (titolo, prezzo, descrizione), " +
-        "copialo e incollalo nel campo «Testo» qui sopra, poi premi di nuovo «Analizza e prepara». Il link resta già inserito.", true);
-      return;
-    }
+    // Proposta 66 b: anche se la pagina non si legge, il modulo si apre (avviso giallo, campi da completare)
+    const nonLeggibile = !!(link && !ant && (!testoIncollato || titoloInTesto));
     const testoAnnuncio = ant ? [ant.titolo, ant.descrizione].filter(Boolean).join("\n\n") : "";
     const testo = testoIncollato || testoAnnuncio;
 
@@ -1711,7 +1797,7 @@ async function analizza() {
     $("n-testoOriginale").value = testo;
     const telefoni = estraiTelefoni(testo);
     const prezzoPost = (ant && ant.prezzo) || estraiPrezzoPost(testo);
-    const titoloAnn = (ant && ant.titolo) || datiUrl.titolo;
+    const titoloAnn = (ant && ant.titolo) || (nonLeggibile && titoloInTesto) || datiUrl.titolo;
     if (titoloAnn) $("n-nome").value = titoloAnn.slice(0, 200);
     if (telefoni) $("n-telefono").value = telefoni;
     if (prezzoPost) $("n-prezzo").value = prezzoPost;
@@ -1722,7 +1808,29 @@ async function analizza() {
     $("testoPost").value = "";
     $("linkPost").value = "";
     $("fontePost").value = "";
+    cancellaBozza();
     mostraSezione("nuovo");
+    // Proposta 62 d: sembra un'agenzia?
+    const agenzia = !REGEX_NO_AGENZIE.test(testo) && testo.match(REGEX_AGENZIA);
+    if (nonLeggibile) {
+      ["n-prezzo", "n-telefono"].forEach(function (id) {
+        if ($(id).value) return;
+        const lab = $(id).parentNode;
+        const s = document.createElement("span");
+        s.className = "etic-dc";
+        s.textContent = "DA COMPLETARE";
+        lab.insertBefore(s, $(id));
+      });
+      avviso("⚠️ Pagina non leggibile " + (FONTI_SOCIAL.indexOf(fonteDaLink(link)) !== -1 ? "(Hunter non legge i social)" : "(il sito blocca la lettura)") +
+        ". Ho preparato il modulo con link" + (titoloAnn ? ", titolo" : "") + (comune ? " e comune" : "") + ": " +
+        (titoloAnn ? "" : "scrivi il nome, ") + "completa prezzo e telefono e premi 💾 Salva. Il testo puoi aggiungerlo anche dopo, nella scheda." +
+        (agenzia ? " ⚠️ Sembra un'agenzia (" + agenzia[0] + ")." : ""), "giallo");
+      return;
+    }
+    if (agenzia) {
+      avviso("⚠️ Sembra un'agenzia: nel testo c'è «" + agenzia[0] + "». Se è così, non salvare: torna in Ricerca e usa «🗑 Scarta questo link».", "giallo");
+      return;
+    }
     if (ant && !telefoni && /subito\.it/i.test(link)) {
       avviso("Analisi fatta: " + (titoloAnn || "annuncio") + (comune ? " · " + comune : "") + " · 💶 " + (prezzoPost ? euro(prezzoPost) : "prezzo non trovato") +
         " · 📞 Su Subito il telefono non è pubblico: usa il pulsante «Contatta» dell'annuncio. Controlla e salva.");
@@ -1749,11 +1857,79 @@ $("btnScarta").addEventListener("click", async function () {
     await api("POST", "/scartati", { link: link });
     $("testoPost").value = "";
     $("linkPost").value = "";
+    cancellaBozza();
     avviso("🗑 Link scartato: se ricompare, Hunter te lo ricorderà");
   } catch (e) {
     gestisciErrore(e);
   }
 });
+
+// ---------------- Proposta 67: Incolla dagli appunti + bozza ricordata ----------------
+const CHIAVE_BOZZA = "hunterBozzaRicerca";
+function salvaBozza() {
+  const b = { testo: $("testoPost").value, link: $("linkPost").value, fonte: $("fontePost").value, ora: new Date().toISOString() };
+  if (!b.testo.trim() && !b.link.trim()) { cancellaBozza(); return; }
+  scriviLocale(CHIAVE_BOZZA, b);
+  $("bozzaInfo").textContent = "💾 Bozza ricordata · " + new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+}
+function cancellaBozza() {
+  try { localStorage.removeItem(CHIAVE_BOZZA); } catch (e) {}
+  if ($("bozzaInfo")) $("bozzaInfo").textContent = "";
+  if ($("incRiconosciuto")) $("incRiconosciuto").hidden = true;
+}
+function ripristinaBozza() {
+  const b = leggiLocale(CHIAVE_BOZZA, null);
+  if (!b) return;
+  if (!$("testoPost").value) $("testoPost").value = b.testo || "";
+  if (!$("linkPost").value) $("linkPost").value = b.link || "";
+  if (b.fonte) $("fontePost").value = b.fonte;
+  $("bozzaInfo").textContent = "💾 Bozza ritrovata" + (b.ora ? " · " + new Date(b.ora).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) : "");
+}
+function smistaIncollato(t) {
+  t = String(t || "").trim();
+  if (!t) { avviso("Gli appunti sono vuoti: prima copia il link o il testo", true); return; }
+  const e = estraiLink(t);
+  const righeR = [];
+  if (e.link) {
+    $("linkPost").value = e.link;
+    const f = fonteDaLink(e.link);
+    righeR.push('<span class="ok">✔ Link riconosciuto</span> → messo nel campo Link' + (f ? " (" + esc(f) + ")" : ""));
+  }
+  if (e.resto) {
+    const att = $("testoPost").value.trim();
+    if (att.indexOf(e.resto) === -1) $("testoPost").value = att ? att + "\n\n" + e.resto : e.resto;
+    if (e.link && e.resto.length <= 200) righeR.push('<span class="ok">✔ Titolo riconosciuto</span> → «' + esc(titoloCondiviso(e.resto)) + '»');
+    else righeR.push('<span class="ok">✔ Testo</span> → ' + (att ? "aggiunto al campo Testo" : "messo nel campo Testo") + " (" + e.resto.length + " caratteri)");
+  }
+  $("incRiconosciuto").innerHTML = righeR.join("<br>");
+  $("incRiconosciuto").hidden = !righeR.length;
+  salvaBozza();
+  avviso("📋 Incollato: " + (e.link ? "link" : "") + (e.link && e.resto ? " + " : "") + (e.resto ? "testo" : ""));
+}
+$("btnIncolla").addEventListener("click", async function () {
+  if (!navigator.clipboard || !navigator.clipboard.readText) {
+    avviso("Questo browser non permette di leggere gli appunti: tieni premuto nel campo Testo o Link e scegli «Incolla»", true);
+    return;
+  }
+  try {
+    smistaIncollato(await navigator.clipboard.readText());
+  } catch (e) {
+    avviso("Lettura degli appunti non consentita: tocca di nuovo e conferma «Incolla», oppure incolla a mano nel campo", true);
+  }
+});
+$("btnSvuota").addEventListener("click", function () {
+  $("testoPost").value = "";
+  $("linkPost").value = "";
+  $("fontePost").value = "";
+  cancellaBozza();
+  avviso("Campi svuotati");
+});
+["testoPost", "linkPost", "fontePost"].forEach(function (id) {
+  $(id).addEventListener("input", salvaBozza);
+  $(id).addEventListener("change", salvaBozza);
+});
+$("linkPost").addEventListener("change", sistemaCampoLink);
+$("linkPost").addEventListener("paste", function () { setTimeout(sistemaCampoLink, 50); });
 
 // ---------------- Radar di zona ----------------
 // Proposta 37: etichetta breve dell'avviso al posto del testo con gli OR
@@ -2415,7 +2591,9 @@ function riempiImpostazioni() {
   });
   $("impZone").value = impostazioni.zonePreferite.join("\n");
   $("impParole").value = impostazioni.paroleChiave.join("\n");
-  $("impGruppi").value = impostazioni.gruppiFacebook.map(function (g) { return g.nome + " | " + g.url; }).join("\n");
+  $("listaGruppiImp").innerHTML = "";
+  impostazioni.gruppiFacebook.forEach(function (g) { aggiungiRigaGruppo(nomeGruppo(g), g.url); });
+  if (!impostazioni.gruppiFacebook.length) aggiungiRigaGruppo("", "");
   $("impComuniRadar").value = (impostazioni.comuniRadar || []).join("\n");
   $("impAvvisi").value = (impostazioni.avvisiGoogle || []).join("\n");
   renderAvvisi();
@@ -2569,15 +2747,48 @@ $("listaAvvisi").addEventListener("click", function (ev) {
   }
 });
 
+// Proposta 68: elenco dei gruppi a righe (nome + link)
+function aggiungiRigaGruppo(nome, url) {
+  const d = document.createElement("div");
+  d.className = "gr-riga";
+  d.innerHTML = '<input class="gr-nome" maxlength="150" placeholder="Nome del gruppo (scrivi il nome)" value="' + esc(nome) + '">' +
+    '<input class="gr-link" inputmode="url" autocapitalize="off" maxlength="500" placeholder="https://www.facebook.com/groups/…" value="' + esc(url) + '">' +
+    '<div class="gr-az"><a class="btn secondario piccolo gr-apri" target="_blank" rel="noopener noreferrer">↗ Apri</a>' +
+    '<button type="button" class="btn pericolo piccolo gr-togli">🗑 Togli</button></div>';
+  $("listaGruppiImp").appendChild(d);
+  aggiornaRigaGruppo(d);
+}
+function aggiornaRigaGruppo(d) {
+  const n = d.querySelector(".gr-nome"), l = d.querySelector(".gr-link"), a = d.querySelector(".gr-apri");
+  n.classList.toggle("manca", !n.value.trim() && !!l.value.trim());
+  const u = linkSicuro(conLinkCompleto(l.value.trim()));
+  if (u) { a.href = u; a.style.visibility = "visible"; } else { a.removeAttribute("href"); a.style.visibility = "hidden"; }
+}
+$("listaGruppiImp").addEventListener("input", function (ev) {
+  const d = ev.target.closest(".gr-riga");
+  if (d) aggiornaRigaGruppo(d);
+});
+$("listaGruppiImp").addEventListener("click", function (ev) {
+  const t = ev.target.closest(".gr-togli");
+  if (!t) return;
+  const d = t.closest(".gr-riga");
+  const nome = d.querySelector(".gr-nome").value.trim() || d.querySelector(".gr-link").value.trim();
+  if (nome && !confirm("Togliere il gruppo «" + nome + "»?\nDiventa definitivo quando premi 💾 Salva Ricerca.")) return;
+  d.remove();
+});
+$("btnAggiungiGruppo").addEventListener("click", function () {
+  aggiungiRigaGruppo("", "");
+  const r = $("listaGruppiImp").lastElementChild;
+  if (r) r.querySelector(".gr-nome").focus();
+});
+
 $("btnSalvaImp").addEventListener("click", async function () {
   const gruppi = [];
-  for (const r of righe($("impGruppi").value)) {
-    let nome = "", url = r;
-    if (r.indexOf("|") !== -1) {
-      nome = r.split("|")[0].trim();
-      url = r.split("|").slice(1).join("|").trim();
-    }
-    url = conLinkCompleto(url).replace(/^http:\/\//i, "https://");
+  for (const d of document.querySelectorAll("#listaGruppiImp .gr-riga")) {
+    const nome = d.querySelector(".gr-nome").value.trim();
+    let url = d.querySelector(".gr-link").value.trim();
+    if (!url) continue;
+    url = conLinkCompleto(estraiLink(url).link || url).replace(/^http:\/\//i, "https://");
     gruppi.push({ nome: nome || url, url: url });
   }
   const dati = { zonePreferite: righe($("impZone").value), paroleChiave: righe($("impParole").value), gruppiFacebook: gruppi };
@@ -2600,6 +2811,7 @@ $("btnSalvaImp").addEventListener("click", async function () {
 
 // ---------------- Avvio ----------------
 costruisciFormNuovo();
+ripristinaBozza();
 // Trattative: il nome della fase resta visibile sotto l'intestazione durante lo scorrimento
 function altezzaIntestazione() {
   const h = document.querySelector("header");
