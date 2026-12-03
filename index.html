@@ -274,6 +274,16 @@ details.colonna .card{background:var(--card2);}
 .gr-riga input{margin-bottom:6px;}
 .gr-riga input.manca{border-color:#facc15;background:#2a2410;}
 .gr-az{display:flex;gap:8px;justify-content:flex-end;}
+
+/* Proposta 70 b: gruppi tolti e annulla */
+#barraAnnulla{position:fixed;left:16px;right:16px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:31;max-width:480px;margin:0 auto;padding:10px 12px;border-radius:10px;background:#1f2937;color:#fff;border:1px solid #ca8a04;display:flex;align-items:center;gap:10px;justify-content:space-between;box-shadow:0 4px 16px rgba(0,0,0,.5);font-size:15px;}
+#barraAnnulla[hidden]{display:none;}
+#barraAnnulla button{background:#ca8a04;color:#1c1400;border:none;border-radius:8px;padding:8px 12px;font-weight:800;white-space:nowrap;cursor:pointer;}
+.tolti-box{border:1px dashed #a16207;border-radius:10px;padding:10px 12px;margin:4px 0 12px;background:rgba(0,0,0,.2);}
+.tolti-box h4{margin:0 0 6px;color:#fde047;font-size:14px;}
+.tolti-box .r{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #3a3313;font-size:14px;}
+.tolti-box .r:first-of-type{border-top:none;}
+.tolti-box .r span{overflow-wrap:anywhere;}
 </style>
 </head>
 <body>
@@ -294,7 +304,7 @@ details.colonna .card{background:var(--card2);}
 <!-- ================= APP ================= -->
 <div id="app" hidden>
   <header>
-    <h1>Hunter <small>v2.10</small></h1>
+    <h1>Hunter <small>v2.11</small></h1>
     <button type="button" id="btnAggiorna">⟳ Aggiorna</button>
     <button type="button" id="btnEsci">Esci</button>
   </header>
@@ -437,6 +447,7 @@ details.colonna .card{background:var(--card2);}
         <div class="etichetta-campo">👥 Gruppi Facebook</div>
         <div id="listaGruppiImp"></div>
         <button type="button" class="btn secondario piccolo" id="btnAggiungiGruppo" style="margin-bottom:12px">➕ Aggiungi gruppo</button>
+        <div id="gruppiToltiBox"></div>
         <div class="testo-aiuto">Il link si copia dalla barra degli indirizzi aprendo il gruppo su Facebook.</div>
         <button type="button" class="btn largo fl-btn" id="btnSalvaImp">💾 Salva Ricerca</button>
       </div>
@@ -504,7 +515,8 @@ details.colonna .card{background:var(--card2);}
 </div>
 
 <datalist id="listaComuni"></datalist>
-<div id="avviso" hidden></div>
+<div id="barraAnnulla" hidden><span id="barraAnnullaTesto"></span><button type="button" id="btnAnnullaTogli">↩ Annulla</button></div>
+  <div id="avviso" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
@@ -512,7 +524,7 @@ details.colonna .card{background:var(--card2);}
 // HUNTER - app web - versione 2.2 (Dashboard: richiami compatti a scomparsa; proposta 48)
 // =============================================================
 const API = "https://hunter-api.mvmymail.workers.dev";
-const VERSIONE_APP = "2.10";
+const VERSIONE_APP = "2.11";
 const SEGNALI = ["Trasloco", "Successione", "Separazione", "Trasferimento", "Vendita Privato", "Sgombero", "Affitto da privato", "Ribasso prezzo", "Annuncio fermo", "Cambio casa", "Altro"];
 const FASI = ["Nuova Notizia", "Da Contattare", "Contattato", "Appuntamento", "Valutazione", "Incarico", "Venduto"];
 const PRIORITA = ["Alta", "Media", "Bassa"];
@@ -872,7 +884,8 @@ async function caricaTutto() {
       paroleChiave: r[3].paroleChiave || [],
       gruppiFacebook: r[3].gruppiFacebook || [],
       comuniRadar: r[3].comuniRadar || [],
-      avvisiGoogle: r[3].avvisiGoogle || []
+      avvisiGoogle: r[3].avvisiGoogle || [],
+      gruppiTolti: r[3].gruppiTolti || []
     };
     // Proposta 59: avvisi Google riconosciuti dalle email (se il Worker non è aggiornato, si va avanti)
     try { avvisiRilevati = (await api("GET", "/avvisi-google")).avvisi || []; } catch (e) { avvisiRilevati = []; }
@@ -2594,6 +2607,7 @@ function riempiImpostazioni() {
   $("listaGruppiImp").innerHTML = "";
   impostazioni.gruppiFacebook.forEach(function (g) { aggiungiRigaGruppo(nomeGruppo(g), g.url); });
   if (!impostazioni.gruppiFacebook.length) aggiungiRigaGruppo("", "");
+  renderGruppiTolti();
   $("impComuniRadar").value = (impostazioni.comuniRadar || []).join("\n");
   $("impAvvisi").value = (impostazioni.avvisiGoogle || []).join("\n");
   renderAvvisi();
@@ -2768,13 +2782,95 @@ $("listaGruppiImp").addEventListener("input", function (ev) {
   const d = ev.target.closest(".gr-riga");
   if (d) aggiornaRigaGruppo(d);
 });
-$("listaGruppiImp").addEventListener("click", function (ev) {
+// ---------------- Proposta 70 b: togli / annulla / ripristina con un click ----------------
+function gruppiDallaPagina() {
+  const gruppi = [];
+  for (const d of document.querySelectorAll("#listaGruppiImp .gr-riga")) {
+    const nome = d.querySelector(".gr-nome").value.trim();
+    let url = d.querySelector(".gr-link").value.trim();
+    if (!url) continue;
+    url = conLinkCompleto(estraiLink(url).link || url).replace(/^http:\/\//i, "https://");
+    gruppi.push({ nome: nome || url, url: url });
+  }
+  return gruppi;
+}
+async function salvaGruppi(gruppi, tolti, messaggio) {
+  try {
+    const r = await api("PUT", "/impostazioni", {
+      zonePreferite: impostazioni.zonePreferite,
+      paroleChiave: impostazioni.paroleChiave,
+      gruppiFacebook: gruppi,
+      gruppiTolti: tolti
+    });
+    const fonti = impostazioni.fontiAttive;
+    impostazioni = r.impostazioni;
+    impostazioni.fontiAttive = Object.assign({}, FONTI_DEFAULT, impostazioni.fontiAttive || fonti || {});
+    if (!impostazioni.gruppiTolti) impostazioni.gruppiTolti = tolti;
+    riempiImpostazioni();
+    renderRicerca();
+    if (messaggio) avviso(messaggio);
+    return true;
+  } catch (e) {
+    gestisciErrore(e);
+    return false;
+  }
+}
+let ultimoTolto = null;
+function mostraBarraAnnulla(g) {
+  ultimoTolto = g;
+  $("barraAnnullaTesto").textContent = "🗑 Tolto: " + (nomeGruppo(g) || codiceGruppo(g.url));
+  $("barraAnnulla").hidden = false;
+  clearTimeout(mostraBarraAnnulla.timer);
+  mostraBarraAnnulla.timer = setTimeout(function () { $("barraAnnulla").hidden = true; ultimoTolto = null; }, 10000);
+}
+async function ripristinaGruppo(url) {
+  const t = (impostazioni.gruppiTolti || []).find(function (g) { return g.url === url; });
+  if (!t) return;
+  const gruppi = gruppiDallaPagina();
+  if (!gruppi.some(function (g) { return g.url === url; })) gruppi.push({ nome: t.nome || url, url: url });
+  const tolti = (impostazioni.gruppiTolti || []).filter(function (g) { return g.url !== url; });
+  await salvaGruppi(gruppi, tolti, "↩ Gruppo ripristinato: " + (nomeGruppo(t) || codiceGruppo(url)));
+}
+function renderGruppiTolti() {
+  const box = $("gruppiToltiBox");
+  if (!box) return;
+  const tolti = impostazioni.gruppiTolti || [];
+  if (!tolti.length) { box.innerHTML = ""; return; }
+  box.innerHTML = '<div class="tolti-box"><h4>🗂 Gruppi tolti di recente (' + tolti.length + ')</h4>' +
+    tolti.map(function (g) {
+      return '<div class="r"><span>' + esc(nomeGruppo(g) || codiceGruppo(g.url)) +
+        '<br><span style="color:var(--grigio);font-size:12px">tolto il ' + esc(formattaGiorno(g.data)) + ' · ' + esc(codiceGruppo(g.url)) + '</span></span>' +
+        '<button type="button" class="btn secondario piccolo" data-ripristina-gruppo="' + esc(g.url) + '">↩ Ripristina</button></div>';
+    }).join("") +
+    '<div style="text-align:right;margin-top:6px"><button type="button" class="btn secondario piccolo" id="btnSvuotaTolti">✖ Svuota elenco</button></div></div>';
+}
+$("gruppiToltiBox").addEventListener("click", async function (ev) {
+  const r = ev.target.closest("[data-ripristina-gruppo]");
+  if (r) { await ripristinaGruppo(r.dataset.ripristinaGruppo); return; }
+  if (ev.target.closest("#btnSvuotaTolti")) {
+    if (!confirm("Svuotare l'elenco dei gruppi tolti?\nNon potrai più ripristinarli con un click.")) return;
+    await salvaGruppi(gruppiDallaPagina(), [], "Elenco dei gruppi tolti svuotato");
+  }
+});
+$("btnAnnullaTogli").addEventListener("click", async function () {
+  const g = ultimoTolto;
+  $("barraAnnulla").hidden = true;
+  ultimoTolto = null;
+  if (g) await ripristinaGruppo(g.url);
+});
+$("listaGruppiImp").addEventListener("click", async function (ev) {
   const t = ev.target.closest(".gr-togli");
   if (!t) return;
   const d = t.closest(".gr-riga");
-  const nome = d.querySelector(".gr-nome").value.trim() || d.querySelector(".gr-link").value.trim();
-  if (nome && !confirm("Togliere il gruppo «" + nome + "»?\nDiventa definitivo quando premi 💾 Salva Ricerca.")) return;
+  const nome = d.querySelector(".gr-nome").value.trim();
+  let url = d.querySelector(".gr-link").value.trim();
+  if (!url) { d.remove(); return; } // riga vuota: si toglie e basta
+  url = conLinkCompleto(estraiLink(url).link || url).replace(/^http:\/\//i, "https://");
+  if (!confirm("Togliere il gruppo «" + (nome || url) + "»?\nPotrai rimetterlo con ↩ Annulla o ↩ Ripristina.")) return;
   d.remove();
+  const g = { nome: nome || url, url: url, data: oggiISO() };
+  const tolti = [g].concat((impostazioni.gruppiTolti || []).filter(function (x) { return x.url !== url; })).slice(0, 20);
+  if (await salvaGruppi(gruppiDallaPagina(), tolti)) mostraBarraAnnulla(g);
 });
 $("btnAggiungiGruppo").addEventListener("click", function () {
   aggiungiRigaGruppo("", "");
