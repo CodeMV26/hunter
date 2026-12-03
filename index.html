@@ -250,6 +250,15 @@ details.colonna .card{background:var(--card2);}
 .interessati .r:first-of-type{border-top:none;}
 .pallino.cl{background:#38bdf8;}
 .menu-altro button[data-vai="clienti"]{color:#7dd3fc;border-color:#38bdf8;background:#0c1d2a;}
+
+/* Proposta 65: Non interessato */
+.btn-escludi{background:#3f1d1d;color:#fecaca;border:1px solid #7f1d1d;border-radius:8px;padding:6px 8px;font-size:13px;white-space:nowrap;cursor:pointer;}
+.btn-ripristina{background:#0c4a6e;color:#e0f2fe;border:1px solid #0369a1;border-radius:8px;padding:6px 8px;font-size:13px;white-space:nowrap;cursor:pointer;}
+.esclusi-box{border:1px dashed #7f1d1d;background:#1c1212;border-radius:10px;padding:10px 12px;margin:10px 0 0;text-align:left;}
+.esclusi-box h4{margin:0 0 6px;color:#fca5a5;font-size:15px;}
+.esclusi-box .r{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #3f1d1d;font-size:14px;}
+.esclusi-box .r:first-of-type{border-top:none;}
+.r .azioni-r{display:flex;gap:6px;align-items:center;flex:none;}
 </style>
 </head>
 <body>
@@ -270,7 +279,7 @@ details.colonna .card{background:var(--card2);}
 <!-- ================= APP ================= -->
 <div id="app" hidden>
   <header>
-    <h1>Hunter <small>v2.8</small></h1>
+    <h1>Hunter <small>v2.9</small></h1>
     <button type="button" id="btnAggiorna">⟳ Aggiorna</button>
     <button type="button" id="btnEsci">Esci</button>
   </header>
@@ -473,7 +482,7 @@ details.colonna .card{background:var(--card2);}
 // HUNTER - app web - versione 2.2 (Dashboard: richiami compatti a scomparsa; proposta 48)
 // =============================================================
 const API = "https://hunter-api.mvmymail.workers.dev";
-const VERSIONE_APP = "2.8";
+const VERSIONE_APP = "2.9";
 const SEGNALI = ["Trasloco", "Successione", "Separazione", "Trasferimento", "Vendita Privato", "Sgombero", "Affitto da privato", "Ribasso prezzo", "Annuncio fermo", "Cambio casa", "Altro"];
 const FASI = ["Nuova Notizia", "Da Contattare", "Contattato", "Appuntamento", "Valutazione", "Incarico", "Venduto"];
 const PRIORITA = ["Alta", "Media", "Bassa"];
@@ -1203,6 +1212,11 @@ function cardAmmHTML(a) {
 document.addEventListener("click", function (ev) {
   const t = ev.target;
   if (t.closest("a.tel")) return; // chiamata: non aprire la scheda
+  // Proposta 65
+  const escl = t.closest("[data-escludi]");
+  if (escl) { ev.preventDefault(); escludiNotizia(escl.dataset.escludi); return; }
+  const ripr = t.closest("[data-ripristina]");
+  if (ripr) { ev.preventDefault(); ripristinaNotizia(ripr.dataset.ripristina); return; }
   const traccia = t.closest("[data-traccia]");
   if (traccia) { registraRicerca(traccia.dataset.traccia, traccia.dataset.canale); return; }
   const su = t.closest("[data-giro-su]");
@@ -1905,8 +1919,12 @@ function operazioneNotizia(l) {
   return t === "vendita" ? "Acquisto" : t === "affitto" ? "Affitto" : "";
 }
 // Regole: stessa operazione, comune tra le zone, prezzo nel budget (±10%), tipologia compatibile (se compilata)
+function esclusa(c, l) {
+  return (c.esclusi || []).some(function (e) { return e.id === l.id; });
+}
 function compatibile(c, l) {
   if (!clienteAttivo(c)) return false;
+  if (esclusa(c, l)) return false;  // Proposta 65
   if (FASI_CHIUSE.indexOf(l.fase) !== -1) return false;
   if (operazioneNotizia(l) !== c.operazione) return false;
   const zone = (c.zone || []).map(normaTesto);
@@ -1959,6 +1977,7 @@ function cardClienteHTML(c) {
         }).join(" · ") + (comp.length > 5 ? " · …" : "") + '</div>'
       : '<div class="abb">🔗 Nessuna notizia compatibile per ora</div>';
   }
+  if ((c.esclusi || []).length) abb += '<div class="abb" style="color:#fca5a5">❌ ' + c.esclusi.length + (c.esclusi.length === 1 ? " notizia esclusa" : " notizie escluse") + ' (non interessato)</div>';
   const tel = String(c.telefono || "").split(",")[0].trim();
   return '<div class="card cliccabile cliente' + (clienteAttivo(c) ? "" : " spento") + '" data-cliente="' + esc(c.id) + '">' +
     '<div class="titolo">🎯 ' + esc([numeroCliente(c), c.nome].filter(Boolean).join(" · ")) +
@@ -2081,9 +2100,11 @@ function apriSchedaCliente(id) {
       info += '<div class="interessati"><h4>🔗 ' + comp.length + (comp.length === 1 ? " notizia compatibile" : " notizie compatibili") + '</h4>' +
         (comp.length ? comp.map(function (l) {
           return '<div class="r" data-apri="' + esc(l.id) + '"><span>' + esc(etichettaNotizia(l)) + '<br><span style="color:var(--grigio);font-size:12px">' +
-            esc([l.comune, l.prezzo ? euro(l.prezzo) : "prezzo n.d.", l.tipologia, l.fase].filter(Boolean).join(" · ")) + '</span></span><span>›</span></div>';
+            esc([l.comune, l.prezzo ? euro(l.prezzo) : "prezzo n.d.", l.tipologia, l.fase].filter(Boolean).join(" · ")) + '</span></span>' +
+            '<span class="azioni-r"><button type="button" class="btn-escludi" data-escludi="' + esc(c.id + "|" + l.id) + '">❌ Non interessato</button></span></div>';
         }).join("") : '<div style="color:var(--grigio);font-size:13px">Nessuna per ora: Hunter le segnala appena arrivano.</div>') + '</div>';
     }
+    info += escluseHTML(c);
   }
   $("schedaInfo").innerHTML = info;
   $("formScheda").innerHTML = campiClienteHTML(c || {}) +
@@ -2102,8 +2123,55 @@ function interessatiHTML(l) {
       const tel = String(c.telefono || "").split(",")[0].trim();
       return '<div class="r" data-cliente="' + esc(c.id) + '"><span>🎯 ' + esc([numeroCliente(c), c.nome].filter(Boolean).join(" ")) +
         '<br><span style="color:var(--grigio);font-size:12px">' + esc([c.operazione, budgetTesto(c), (c.zone || []).slice(0, 3).join(", ")].filter(Boolean).join(" · ")) + '</span></span>' +
-        (tel ? '<a class="tel btn piccolo" href="tel:' + esc(tel.replace(/[^\d+]/g, "")) + '">📞</a>' : "") + '</div>';
+        '<span class="azioni-r">' + (tel ? '<a class="tel btn piccolo" href="tel:' + esc(tel.replace(/[^\d+]/g, "")) + '">📞</a>' : "") +
+        '<button type="button" class="btn-escludi" data-escludi="' + esc(c.id + "|" + l.id) + '">❌</button></span></div>';
     }).join("") + '</div>';
+}
+
+// ---------------- Proposta 65: "Non interessato" per singola notizia ----------------
+function escluseHTML(c) {
+  const lista = c.esclusi || [];
+  if (!lista.length) return "";
+  return '<div class="esclusi-box"><h4>❌ Notizie escluse (' + lista.length + ')</h4>' +
+    lista.map(function (e) {
+      const l = leads.find(function (x) { return x.id === e.id; });
+      const nome = l ? etichettaNotizia(l) : "notizia non più presente";
+      return '<div class="r"><span>' + esc(nome) + '<br><span style="color:var(--grigio);font-size:12px">' +
+        esc(["escluso il " + formattaGiorno(e.data), e.nota ? "«" + e.nota + "»" : ""].filter(Boolean).join(" · ")) + '</span></span>' +
+        '<span class="azioni-r"><button type="button" class="btn-ripristina" data-ripristina="' + esc(c.id + "|" + e.id) + '">↩ Ripristina</button></span></div>';
+    }).join("") + '</div>';
+}
+
+async function salvaEsclusi(c, nuovi, messaggio) {
+  try {
+    const r = await api("PATCH", "/clienti/" + encodeURIComponent(c.id), { esclusi: nuovi });
+    const i = clienti.findIndex(function (x) { return x.id === c.id; });
+    if (i >= 0) clienti[i] = r.cliente && r.cliente.esclusi ? r.cliente : Object.assign({}, c, { esclusi: nuovi });
+    const tipo = schedaTipo, id = schedaId;
+    renderTutto();
+    if (tipo === "cliente") apriSchedaCliente(id);
+    else if (tipo === "notizia") apriScheda(id);
+    avviso(messaggio);
+  } catch (e) { gestisciErrore(e); }
+}
+
+function escludiNotizia(chiave) {
+  const parti = chiave.split("|");
+  const c = clienti.find(function (x) { return x.id === parti[0]; });
+  const l = leads.find(function (x) { return x.id === parti[1]; });
+  if (!c || !l) return;
+  const nota = prompt("❌ " + [numeroCliente(c), c.nome].filter(Boolean).join(" ") + " non è interessato a " + etichettaNotizia(l) + ".\n\nMotivo (facoltativo), poi OK:", "");
+  if (nota === null) return; // Annulla
+  const nuovi = (c.esclusi || []).filter(function (e) { return e.id !== l.id; })
+    .concat([{ id: l.id, data: oggiISO(), nota: String(nota).trim().slice(0, 300) }]);
+  salvaEsclusi(c, nuovi, "❌ Notizia esclusa per " + c.nome + " (si può ripristinare)");
+}
+
+function ripristinaNotizia(chiave) {
+  const parti = chiave.split("|");
+  const c = clienti.find(function (x) { return x.id === parti[0]; });
+  if (!c) return;
+  salvaEsclusi(c, (c.esclusi || []).filter(function (e) { return e.id !== parti[1]; }), "↩ Notizia ripristinata per " + c.nome);
 }
 
 $("btnNuovoCliente").addEventListener("click", function () { apriSchedaCliente(null); });
