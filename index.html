@@ -224,6 +224,32 @@ details.colonna .card{background:var(--card2);}
 /* Proposta 61: gruppi Facebook uno sotto l'altro, link che vanno a capo */
 .canali.una-colonna{grid-template-columns:minmax(0,1fr);}
 .canali.una-colonna .chip{overflow-wrap:anywhere;word-break:break-word;}
+
+/* Proposta 63 B: clienti in cerca (azzurro) */
+:root{--az:#38bdf8;}
+#sez-clienti > h2{color:#7dd3fc;border-bottom:4px solid var(--az);padding-bottom:6px;}
+.card.cliente{border-left:6px solid var(--az);background:#0c1d2a;}
+.card.cliente.spento{opacity:.7;}
+.badge.az{background:#0369a1;color:#e0f2fe;}
+.badge.az-ch{background:#e0f2fe;color:#0c4a6e;}
+.abb{font-size:13px;color:#7dd3fc;margin-top:6px;line-height:1.5;}
+.abb b{color:#e0f2fe;}
+.abb .link-n{text-decoration:underline;cursor:pointer;}
+.btn.az{background:#0284c7;color:#fff;}
+.chk-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-bottom:12px;}
+.chk-grid label{display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:8px;font-weight:500;margin:0;padding:4px 0;color:var(--testo);}
+.chk-grid input{width:auto !important;flex:0 0 auto;margin:0;}
+.sezione-form{border:1px solid #0c4a6e;border-left:6px solid var(--az);border-radius:12px;padding:12px 14px;background:#0c1d2a;margin-bottom:12px;}
+.sezione-form h4{margin:0 0 10px;color:#7dd3fc;}
+.etichetta-campo{font-size:14px;font-weight:600;color:var(--testo2);margin-bottom:6px;}
+.numero.b-azzurro{border-color:var(--az);background:#0c1d2a;}.numero.b-azzurro .val{color:#7dd3fc;}
+.griglia.otto .numero.tutta-riga{grid-column:1/-1;min-height:72px;}
+.interessati{border:1px solid var(--az);background:#0c1d2a;border-radius:10px;padding:10px 12px;margin:10px 0 0;text-align:left;}
+.interessati h4{margin:0 0 6px;color:#7dd3fc;font-size:15px;}
+.interessati .r{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #0c4a6e;font-size:14px;cursor:pointer;}
+.interessati .r:first-of-type{border-top:none;}
+.pallino.cl{background:#38bdf8;}
+.menu-altro button[data-vai="clienti"]{color:#7dd3fc;border-color:#38bdf8;background:#0c1d2a;}
 </style>
 </head>
 <body>
@@ -244,7 +270,7 @@ details.colonna .card{background:var(--card2);}
 <!-- ================= APP ================= -->
 <div id="app" hidden>
   <header>
-    <h1>Hunter <small>v2.7</small></h1>
+    <h1>Hunter <small>v2.8</small></h1>
     <button type="button" id="btnAggiorna">⟳ Aggiorna</button>
     <button type="button" id="btnEsci">Esci</button>
   </header>
@@ -289,6 +315,7 @@ details.colonna .card{background:var(--card2);}
       <div class="menu-altro">
         <button type="button" data-vai="ricerca"><span class="ico">🔎</span>Ricerca</button>
         <button type="button" data-vai="radar"><span class="ico">📡</span>Radar di zona</button>
+        <button type="button" data-vai="clienti"><span class="ico">🎯</span>Clienti in cerca</button>
         <button type="button" data-vai="amministratori"><span class="ico">🏢</span>Amministratori</button>
         <button type="button" data-vai="impostazioni"><span class="ico">⚙️</span>Impostazioni</button>
       </div>
@@ -334,6 +361,21 @@ details.colonna .card{background:var(--card2);}
         </select>
       </div>
       <div id="listaRadar"></div>
+    </section>
+
+    <section id="sez-clienti" hidden>
+      <h2>🎯 Clienti in cerca</h2>
+      <button type="button" class="btn largo az" id="btnNuovoCliente">➕ Nuovo cliente</button>
+      <div class="filtri" style="margin-top:10px">
+        <input class="intero" type="search" id="cercaCliente" placeholder="Cerca nome, zona, note…">
+        <select id="filtroStatoCliente"></select>
+        <select id="filtroTipoCliente"></select>
+      </div>
+      <div class="barra-azioni">
+        <span id="contaClienti"></span>
+        <button type="button" class="btn secondario piccolo" id="btnExcelClienti">⬇ Esporta Excel</button>
+      </div>
+      <div id="listaClienti"></div>
     </section>
 
     <section id="sez-amministratori" hidden>
@@ -431,7 +473,7 @@ details.colonna .card{background:var(--card2);}
 // HUNTER - app web - versione 2.2 (Dashboard: richiami compatti a scomparsa; proposta 48)
 // =============================================================
 const API = "https://hunter-api.mvmymail.workers.dev";
-const VERSIONE_APP = "2.7";
+const VERSIONE_APP = "2.8";
 const SEGNALI = ["Trasloco", "Successione", "Separazione", "Trasferimento", "Vendita Privato", "Sgombero", "Affitto da privato", "Ribasso prezzo", "Annuncio fermo", "Cambio casa", "Altro"];
 const FASI = ["Nuova Notizia", "Da Contattare", "Contattato", "Appuntamento", "Valutazione", "Incarico", "Venduto"];
 const PRIORITA = ["Alta", "Media", "Bassa"];
@@ -440,8 +482,13 @@ const FONTI_SOCIAL = ["Facebook", "Instagram", "LinkedIn"];
 const STATI_AMM = ["Da contattare", "Conosciuto", "Collaboratore"];
 const FASI_CHIUSE = ["Incarico", "Venduto"];
 const CHIAVE_MEMORIA = "hunterKey";
-const SEZIONI = ["dashboard", "nuovo", "archivio", "pipeline", "altro", "ricerca", "radar", "amministratori", "impostazioni"];
-const SOTTO_ALTRO = ["altro", "ricerca", "radar", "amministratori", "impostazioni"];
+const SEZIONI = ["dashboard", "nuovo", "archivio", "pipeline", "altro", "ricerca", "radar", "clienti", "amministratori", "impostazioni"];
+const SOTTO_ALTRO = ["altro", "ricerca", "radar", "clienti", "amministratori", "impostazioni"];
+// Proposta 63 B: clienti in cerca
+const TIPOLOGIE = ["Appartamento", "Villa / casa indipendente", "Locale commerciale / negozio", "Ufficio", "Terreno", "Capannone / immobile industriale", "Struttura alberghiera", "Altro"];
+const OPERAZIONI_CLIENTE = ["Acquisto", "Affitto"];
+const STATI_CLIENTE = ["Attivo", "In trattativa", "Concluso", "Sospeso"];
+const ICONA_STATO_CLIENTE = { "Attivo": "✅", "In trattativa": "🤝", "Concluso": "🏁", "Sospeso": "⏸" };
 
 const COMUNI_BASE = ["Milano", "Sesto San Giovanni", "Cinisello Balsamo", "Monza", "Cologno Monzese", "Rho", "Legnano", "Paderno Dugnano", "Bollate", "San Donato Milanese", "San Giuliano Milanese", "Segrate", "Pioltello", "Corsico", "Buccinasco", "Rozzano", "Opera", "Assago", "Cesano Boscone", "Settimo Milanese", "Pero", "Bresso", "Cusano Milanino", "Cormano", "Novate Milanese", "Arese", "Garbagnate Milanese", "Senago", "Limbiate", "Peschiera Borromeo", "Melzo", "Gorgonzola", "Cernusco sul Naviglio", "Vimodrone", "Abbiategrasso", "Magenta", "Parabiago", "Nerviano", "Lainate", "Trezzano sul Naviglio", "Cesate", "Brugherio", "Carugate", "Bussero", "Cassina de' Pecchi", "Cornaredo", "Baranzate"];
 
@@ -481,6 +528,7 @@ const CANALI = [
 let password = "";
 let leads = [];
 let amministratori = [];
+let clienti = [];              // Proposta 63 B
 let radar = [];
 const FONTI_DEFAULT = { subito: true, idealista: true, immobiliare: true, googleAlerts: true };
 let impostazioni = { fontiAttive: Object.assign({}, FONTI_DEFAULT), zonePreferite: [], paroleChiave: [], gruppiFacebook: [], comuniRadar: [], avvisiGoogle: [] };
@@ -779,6 +827,8 @@ async function caricaTutto() {
     };
     // Proposta 59: avvisi Google riconosciuti dalle email (se il Worker non è aggiornato, si va avanti)
     try { avvisiRilevati = (await api("GET", "/avvisi-google")).avvisi || []; } catch (e) { avvisiRilevati = []; }
+    // Proposta 63 B: clienti in cerca (se il Worker non è aggiornato, si va avanti)
+    try { clienti = (await api("GET", "/clienti")).clienti || []; } catch (e) { clienti = []; }
     if (!versioneWorker) {
       try { versioneWorker = (await api("GET", "/verifica")).versione || ""; } catch (e) {}
     }
@@ -801,6 +851,7 @@ function renderTutto() {
   renderRicerca();
   renderRadar();
   renderAmministratori();
+  renderClienti();
   $("infoVersioni").textContent = "App v" + VERSIONE_APP + (versioneWorker ? " · Worker v" + versioneWorker : "");
 }
 
@@ -843,6 +894,7 @@ function campiNotiziaHTML(p, l) {
     '<label>Nome e cognome (o titolo) *<input id="' + p + '-nome" maxlength="200" required value="' + esc(l.nome) + '"></label>' +
     '<label>Comune<input id="' + p + '-comune" list="listaComuni" maxlength="100" value="' + esc(l.comune) + '"></label>' +
     '<label>Segnale<select id="' + p + '-segnale">' + opzioni(SEGNALI, l.segnale || "", "— scegli —") + '</select></label>' +
+    '<label>Tipologia immobile<select id="' + p + '-tipologia">' + opzioni(TIPOLOGIE, l.tipologia || "", "— non indicata —") + '</select></label>' +
     '<div class="riga2">' +
       '<label>Priorità<select id="' + p + '-priorita">' + opzioni(PRIORITA, l.priorita || "Media") + '</select></label>' +
       '<label>Fase<select id="' + p + '-fase">' + opzioni(FASI, l.fase || "Nuova Notizia") + '</select></label>' +
@@ -891,7 +943,8 @@ function leggiCampiNotizia(p) {
     note: $(p + "-note").value.trim(),
     telefono: $(p + "-telefono").value.trim(),
     testoOriginale: $(p + "-testoOriginale").value.trim(),
-    origine: $(p + "-origine").value
+    origine: $(p + "-origine").value,
+    tipologia: $(p + "-tipologia").value
   };
 }
 
@@ -1100,6 +1153,8 @@ function cardNotiziaHTML(l, conFrecce) {
   b.push('<span class="badge ' + classePriorita(l.priorita) + '">' + esc(l.priorita) + '</span>');
   if (l.fonte && origine === "manuale") b.push('<span class="badge">' + esc(l.fonte) + '</span>');
   if (l.contattato) b.push('<span class="badge ok">Contattato</span>');
+  const nInt = clientiInteressati(l).length;
+  if (nInt) b.push('<span class="badge az">👥 ' + nInt + (nInt === 1 ? ' cliente interessato' : ' clienti interessati') + '</span>');
   if (l.prezzo) b.push('<span class="badge">' + esc(euro(l.prezzo)) + '</span>');
   if (l.ribassi) b.push('<span class="badge alta">📉 ribasso ×' + esc(l.ribassi) + '</span>');
   if (l.annuncioFermo) b.push('<span class="badge media">⏳ online da ' + esc(l.giorniOnline) + ' gg</span>');
@@ -1179,7 +1234,9 @@ document.addEventListener("click", function (ev) {
   const amm = t.closest("[data-amm]");
   if (amm) { apriSchedaAmm(amm.dataset.amm); return; }
   const apri = t.closest("[data-apri]");
-  if (apri) { apriScheda(apri.dataset.apri); }
+  if (apri) { apriScheda(apri.dataset.apri); return; }
+  const cli = t.closest("[data-cliente]");
+  if (cli) { apriSchedaCliente(cli.dataset.cliente); }
 });
 
 // ---------------- Dashboard: richiami compatti (A + C) ----------------
@@ -1224,6 +1281,9 @@ function renderDashboard() {
     .filter(function (l) { return l.dataProssimoContatto && l.dataProssimoContatto <= oggi; })
     .sort(function (a, b) { return a.dataProssimoContatto.localeCompare(b.dataProssimoContatto); });
   const richiamiAmm = amministratori.filter(function (a) { return a.dataProssimoContatto && a.dataProssimoContatto <= oggi; });
+  const richiamiCli = clienti.filter(function (c) { return clienteAttivo(c) && c.dataProssimoContatto && c.dataProssimoContatto <= oggi; });
+  const cliAttivi = clienti.filter(clienteAttivo);
+  const nAbbinamenti = cliAttivi.reduce(function (t, c) { return t + notizieCompatibili(c).length; }, 0);
   // Le 3 più calde tra tutte le notizie aperte; "Mostra tutte" = tutte le notizie aperte
   const calde = aperte
     .slice()
@@ -1239,20 +1299,23 @@ function renderDashboard() {
     return '<tr><td>' + esc(f) + '</td><td class="num">' + tot.length + '</td><td class="num">' + inc + '</td><td class="num">' + perc + '%</td></tr>';
   }).join("");
 
-  const nRichiami = richiami.length + richiamiAmm.length;
+  const nRichiami = richiami.length + richiamiAmm.length + richiamiCli.length;
   const nAnnunci = promemoria.reduce(function (t, p) { return t + (Number(p.conteggio) || 0); }, 0) +
     (promemoria.some(function (p) { return p.piu; }) ? "+" : "");
   const caldeVisibili = mostraTutteCalde ? calde : calde.slice(0, 3);
   // A + C: lista compatta a scomparsa, aperta da sola se ci sono richiami in ritardo
   const oggiD = oggiISO();
   ultimoRitardo = richiami.some(function (l) { return l.dataProssimoContatto < oggiD; }) ||
-    richiamiAmm.some(function (a) { return a.dataProssimoContatto < oggiD; });
+    richiamiAmm.some(function (a) { return a.dataProssimoContatto < oggiD; }) ||
+    richiamiCli.some(function (c) { return c.dataProssimoContatto < oggiD; });
   const aperti = statoRichiamiAperti();
   const righe = richiami.map(function (l) {
     return rigaRichiamo(l.nome || "(senza nome)", numeroNotizia(l), l.comune, l.dataProssimoContatto,
       ORIGINI[origineNotizia(l)].cls, l.telefono, 'data-apri="' + esc(l.id) + '"');
   }).concat(richiamiAmm.map(function (a) {
     return rigaRichiamo("🏢 " + a.nome, "", a.studio, a.dataProssimoContatto, "amm", a.telefono, 'data-amm="' + esc(a.id) + '"');
+  })).concat(richiamiCli.map(function (c) {
+    return rigaRichiamo("🎯 " + c.nome, numeroCliente(c), c.operazione, c.dataProssimoContatto, "cl", c.telefono, 'data-cliente="' + esc(c.id) + '"');
   }));
   const listaRichiamiHTML = '<div class="richiami">' + (tuttiRichiami ? righe : righe.slice(0, 5)).join("") +
     (righe.length > 5 ? '<div style="padding:8px 0"><button type="button" class="btn secondario piccolo" data-tutti-richiami="1">' +
@@ -1272,6 +1335,7 @@ function renderDashboard() {
       riquadro(nAnnunci, "📬 Annunci Subito da guardare", ' data-scorri="sezPromemoria"', "b-arancio") +
       riquadro(auto7, "🤖 Notizie da Fonti Automatiche negli ultimi 7 gg.", "", "b-viola") +
       riquadro(radarDaLeggere, "📡 Notizie di Zona da Leggere in Radar", ' data-vai="radar"', "b-verde") +
+      riquadro(cliAttivi.length + " · 🔗 " + nAbbinamenti, "🎯 Clienti attivi · abbinamenti con le notizie", ' data-vai="clienti"', "b-azzurro tutta-riga") +
     '</div>' +
     (aperti && nRichiami ? listaRichiamiHTML : "") +
     (mostraTutteCalde
@@ -1830,6 +1894,251 @@ function apriSchedaAmm(id) {
   apriModale();
 }
 
+// =============================================================
+// Proposta 63 B: clienti in cerca + abbinamenti con le notizie
+// =============================================================
+function numeroCliente(c) { return c && Number(c.numero) > 0 ? "C-" + c.numero : ""; }
+function clienteAttivo(c) { return c.stato === "Attivo" || c.stato === "In trattativa"; }
+function normaTesto(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim(); }
+function operazioneNotizia(l) {
+  const t = tipoContratto(l);
+  return t === "vendita" ? "Acquisto" : t === "affitto" ? "Affitto" : "";
+}
+// Regole: stessa operazione, comune tra le zone, prezzo nel budget (±10%), tipologia compatibile (se compilata)
+function compatibile(c, l) {
+  if (!clienteAttivo(c)) return false;
+  if (FASI_CHIUSE.indexOf(l.fase) !== -1) return false;
+  if (operazioneNotizia(l) !== c.operazione) return false;
+  const zone = (c.zone || []).map(normaTesto);
+  const ovunque = zone.some(function (z) { return z === "lombardia" || z === "tutte" || z === "ovunque"; });
+  if (zone.length && !ovunque) {
+    if (!l.comune || zone.indexOf(normaTesto(l.comune)) === -1) return false;
+  }
+  const p = Number(l.prezzo) || 0;
+  if (p > 0) {
+    if (c.budgetMax && p > c.budgetMax * 1.1) return false;
+    if (c.budgetMin && p < c.budgetMin * 0.9) return false;
+  }
+  if (l.tipologia && (c.tipologie || []).length && c.tipologie.indexOf(l.tipologia) === -1) return false;
+  return true;
+}
+function notizieCompatibili(c) { return leads.filter(function (l) { return compatibile(c, l); }); }
+function clientiInteressati(l) { return clienti.filter(function (c) { return compatibile(c, l); }); }
+
+function budgetTesto(c) {
+  const unita = c.operazione === "Affitto" ? " €/mese" : " €";
+  const f = function (n) { return Number(n).toLocaleString("it-IT"); };
+  if (c.budgetMin && c.budgetMax) return f(c.budgetMin) + "–" + f(c.budgetMax) + unita;
+  if (c.budgetMax) return "fino a " + f(c.budgetMax) + unita;
+  if (c.budgetMin) return "da " + f(c.budgetMin) + unita;
+  return "budget non indicato";
+}
+
+function cardClienteHTML(c) {
+  const oggi = oggiISO();
+  const b = ['<span class="badge az">' + (c.operazione === "Affitto" ? "🔑 AFFITTO" : "🛒 ACQUISTO") + '</span>'];
+  (c.tipologie || []).forEach(function (t) { b.push('<span class="badge az-ch">' + esc(t) + '</span>'); });
+  b.push('<span class="badge">' + (ICONA_STATO_CLIENTE[c.stato] || "") + " " + esc(c.stato) + '</span>');
+  if (c.dataProssimoContatto) b.push('<span class="badge ' + (c.dataProssimoContatto <= oggi ? "alta" : "") + '">📅 ' + esc(formattaGiorno(c.dataProssimoContatto)) + '</span>');
+  if (c.scadenzaIncarico && c.scadenzaIncarico < oggi) b.push('<span class="badge alta">⚠️ incarico scaduto</span>');
+  const dett = [];
+  if ((c.zone || []).length) dett.push("📍 " + c.zone.join(", "));
+  dett.push("💶 " + budgetTesto(c));
+  if (c.mqMin) dett.push(c.mqMin + "+ mq");
+  if (c.localiMin) dett.push(c.localiMin + "+ locali");
+  const inc = [];
+  if (c.dataIncarico) inc.push("📝 Incarico " + formattaGiorno(c.dataIncarico));
+  if (c.scadenzaIncarico) inc.push("scade " + formattaGiorno(c.scadenzaIncarico));
+  let abb = "";
+  if (clienteAttivo(c)) {
+    const comp = notizieCompatibili(c);
+    abb = comp.length
+      ? '<div class="abb">🔗 <b>' + comp.length + (comp.length === 1 ? " notizia compatibile" : " notizie compatibili") + '</b>: ' +
+        comp.slice(0, 5).map(function (l) {
+          return '<span class="link-n" data-apri="' + esc(l.id) + '">' + esc([numeroNotizia(l), l.comune, l.prezzo ? euro(l.prezzo) : "prezzo n.d."].filter(Boolean).join(" ")) + '</span>';
+        }).join(" · ") + (comp.length > 5 ? " · …" : "") + '</div>'
+      : '<div class="abb">🔗 Nessuna notizia compatibile per ora</div>';
+  }
+  const tel = String(c.telefono || "").split(",")[0].trim();
+  return '<div class="card cliccabile cliente' + (clienteAttivo(c) ? "" : " spento") + '" data-cliente="' + esc(c.id) + '">' +
+    '<div class="titolo">🎯 ' + esc([numeroCliente(c), c.nome].filter(Boolean).join(" · ")) +
+    (tel ? ' <a class="tel" href="tel:' + esc(tel.replace(/[^\d+]/g, "")) + '" title="Chiama">📞</a>' : "") + '</div>' +
+    '<div class="riga-badge">' + b.join("") + '</div>' +
+    '<div class="sotto">' + esc(dett.join(" · ")) + '</div>' +
+    (inc.length ? '<div class="sotto">' + esc(inc.join(" → ")) + '</div>' : "") +
+    abb + '</div>';
+}
+
+function clientiFiltrati() {
+  const q = normaTesto($("cercaCliente").value);
+  const st = $("filtroStatoCliente").value;
+  const tp = $("filtroTipoCliente").value;
+  return clienti.filter(function (c) {
+    if (st === "_attivi" && !clienteAttivo(c)) return false;
+    if (st && st !== "_attivi" && c.stato !== st) return false;
+    if (tp && (c.tipologie || []).indexOf(tp) === -1) return false;
+    if (q) {
+      const t = normaTesto([numeroCliente(c), c.nome, c.telefono, c.email, (c.zone || []).join(" "), c.note].join(" "));
+      if (t.indexOf(q) === -1) return false;
+    }
+    return true;
+  });
+}
+
+function renderClienti() {
+  if (!$("filtroStatoCliente").options.length) {
+    $("filtroStatoCliente").innerHTML = '<option value="_attivi">Attivi e in trattativa</option><option value="">Tutti gli stati</option>' + opzioni(STATI_CLIENTE, "");
+    $("filtroTipoCliente").innerHTML = opzioni(TIPOLOGIE, "", "Tutte le tipologie");
+    ["cercaCliente", "filtroStatoCliente", "filtroTipoCliente"].forEach(function (id) {
+      $(id).addEventListener("input", renderClienti);
+      $(id).addEventListener("change", renderClienti);
+    });
+  }
+  const lista = clientiFiltrati();
+  $("contaClienti").textContent = lista.length + (lista.length === 1 ? " cliente" : " clienti");
+  $("listaClienti").innerHTML = lista.length ? lista.map(cardClienteHTML).join("") :
+    '<div class="vuoto">' + (clienti.length ? "Nessun cliente con questi filtri." : "Nessun cliente ancora. Tocca ➕ Nuovo cliente.") + '</div>';
+}
+
+function campiClienteHTML(c) {
+  c = c || {};
+  const tip = TIPOLOGIE.map(function (t, i) {
+    return '<label><input type="checkbox" id="c-tip-' + i + '"' + ((c.tipologie || []).indexOf(t) !== -1 ? " checked" : "") + '> ' + esc(t) + '</label>';
+  }).join("");
+  const num = function (v) { return v ? esc(v) : ""; };
+  return '' +
+    '<div class="sezione-form"><h4>👤 Cliente</h4>' +
+      '<label>Nome e cognome / ragione sociale *<input id="c-nome" maxlength="200" required value="' + esc(c.nome) + '"></label>' +
+      '<div class="riga2">' +
+        '<label>Telefono<input id="c-telefono" type="tel" maxlength="100" value="' + esc(c.telefono) + '"></label>' +
+        '<label>Email (facoltativa)<input id="c-email" type="email" maxlength="200" autocapitalize="off" value="' + esc(c.email) + '"></label>' +
+      '</div>' +
+    '</div>' +
+    '<div class="sezione-form"><h4>🏠 Cosa cerca</h4>' +
+      '<label>Operazione<select id="c-operazione">' + opzioni(OPERAZIONI_CLIENTE, c.operazione || "Acquisto") + '</select></label>' +
+      '<div class="etichetta-campo">Tipologia (anche più di una)</div>' +
+      '<div class="chk-grid">' + tip + '</div>' +
+      '<label>Zone desiderate (un comune per riga)<textarea id="c-zone" rows="3" placeholder="Melzo&#10;Pioltello">' + esc((c.zone || []).join("\n")) + '</textarea></label>' +
+      '<div class="testo-aiuto" style="margin-top:-6px;margin-bottom:10px">Scrivi «Lombardia» per accettare qualsiasi comune.</div>' +
+      '<div class="riga2">' +
+        '<label>Budget minimo (€, o €/mese)<input id="c-budgetMin" type="number" inputmode="numeric" min="0" step="1" value="' + num(c.budgetMin) + '"></label>' +
+        '<label>Budget massimo (€, o €/mese)<input id="c-budgetMax" type="number" inputmode="numeric" min="0" step="1" value="' + num(c.budgetMax) + '"></label>' +
+      '</div>' +
+      '<div class="riga2">' +
+        '<label>Superficie minima (mq)<input id="c-mqMin" type="number" inputmode="numeric" min="0" step="1" value="' + num(c.mqMin) + '"></label>' +
+        '<label>Locali minimi<input id="c-localiMin" type="number" inputmode="numeric" min="0" step="1" value="' + num(c.localiMin) + '"></label>' +
+      '</div>' +
+      '<label>Requisiti e note<textarea id="c-note" rows="3" maxlength="5000">' + esc(c.note) + '</textarea></label>' +
+    '</div>' +
+    '<div class="sezione-form"><h4>📝 Incarico</h4>' +
+      '<div class="riga2">' +
+        '<label>Data incarico<input id="c-dataIncarico" type="date" value="' + esc(c.dataIncarico || (c.id ? "" : oggiISO())) + '"></label>' +
+        '<label>Scadenza<input id="c-scadenzaIncarico" type="date" value="' + esc(c.scadenzaIncarico) + '"></label>' +
+      '</div>' +
+      '<div class="riga2">' +
+        '<label>Stato<select id="c-stato">' + STATI_CLIENTE.map(function (s) { return '<option value="' + esc(s) + '"' + ((c.stato || "Attivo") === s ? " selected" : "") + '>' + ICONA_STATO_CLIENTE[s] + " " + esc(s) + '</option>'; }).join("") + '</select></label>' +
+        '<label>Prossimo contatto<input id="c-dataProssimoContatto" type="date" value="' + esc(c.dataProssimoContatto) + '"></label>' +
+      '</div>' +
+    '</div>';
+}
+
+function leggiCampiCliente() {
+  const n = function (id) { const v = $(id).value.trim(); return v === "" ? 0 : Number(v); };
+  return {
+    nome: $("c-nome").value.trim(),
+    telefono: $("c-telefono").value.trim(),
+    email: $("c-email").value.trim(),
+    operazione: $("c-operazione").value,
+    tipologie: TIPOLOGIE.filter(function (t, i) { return $("c-tip-" + i).checked; }),
+    zone: righe($("c-zone").value),
+    budgetMin: n("c-budgetMin"),
+    budgetMax: n("c-budgetMax"),
+    mqMin: n("c-mqMin"),
+    localiMin: n("c-localiMin"),
+    note: $("c-note").value.trim(),
+    dataIncarico: $("c-dataIncarico").value,
+    scadenzaIncarico: $("c-scadenzaIncarico").value,
+    stato: $("c-stato").value,
+    dataProssimoContatto: $("c-dataProssimoContatto").value
+  };
+}
+
+function apriSchedaCliente(id) {
+  const c = id ? clienti.find(function (x) { return x.id === id; }) : null;
+  if (id && !c) return;
+  schedaTipo = "cliente";
+  schedaId = id;
+  $("schedaTitolo").textContent = c ? "🎯 " + [numeroCliente(c), c.nome].filter(Boolean).join(" · ") : "🎯 Nuovo cliente";
+  let info = "";
+  if (c) {
+    const contatti = [];
+    if (c.telefono) contatti.push('<a href="tel:' + esc(String(c.telefono).split(",")[0].replace(/[^\d+]/g, "")) + '">📞 Chiama</a>');
+    if (c.email) contatti.push('<a href="mailto:' + esc(c.email) + '">✉️ Email</a>');
+    contatti.push("Inserito il " + esc(formattaData(c.createdAt)));
+    info = contatti.join(" · ");
+    if (clienteAttivo(c)) {
+      const comp = notizieCompatibili(c);
+      info += '<div class="interessati"><h4>🔗 ' + comp.length + (comp.length === 1 ? " notizia compatibile" : " notizie compatibili") + '</h4>' +
+        (comp.length ? comp.map(function (l) {
+          return '<div class="r" data-apri="' + esc(l.id) + '"><span>' + esc(etichettaNotizia(l)) + '<br><span style="color:var(--grigio);font-size:12px">' +
+            esc([l.comune, l.prezzo ? euro(l.prezzo) : "prezzo n.d.", l.tipologia, l.fase].filter(Boolean).join(" · ")) + '</span></span><span>›</span></div>';
+        }).join("") : '<div style="color:var(--grigio);font-size:13px">Nessuna per ora: Hunter le segnala appena arrivano.</div>') + '</div>';
+    }
+  }
+  $("schedaInfo").innerHTML = info;
+  $("formScheda").innerHTML = campiClienteHTML(c || {}) +
+    '<div class="azioni-scheda">' +
+      '<button type="submit" class="btn az" id="btnSalvaScheda">💾 Salva cliente</button>' +
+      (c ? '<button type="button" class="btn pericolo" id="btnEliminaScheda">🗑 Elimina</button>' : "") +
+    '</div>';
+  apriModale();
+}
+
+function interessatiHTML(l) {
+  const lista = clientiInteressati(l);
+  if (!lista.length) return "";
+  return '<div class="interessati"><h4>👥 ' + lista.length + (lista.length === 1 ? " cliente interessato" : " clienti interessati") + '</h4>' +
+    lista.map(function (c) {
+      const tel = String(c.telefono || "").split(",")[0].trim();
+      return '<div class="r" data-cliente="' + esc(c.id) + '"><span>🎯 ' + esc([numeroCliente(c), c.nome].filter(Boolean).join(" ")) +
+        '<br><span style="color:var(--grigio);font-size:12px">' + esc([c.operazione, budgetTesto(c), (c.zone || []).slice(0, 3).join(", ")].filter(Boolean).join(" · ")) + '</span></span>' +
+        (tel ? '<a class="tel btn piccolo" href="tel:' + esc(tel.replace(/[^\d+]/g, "")) + '">📞</a>' : "") + '</div>';
+    }).join("") + '</div>';
+}
+
+$("btnNuovoCliente").addEventListener("click", function () { apriSchedaCliente(null); });
+
+$("btnExcelClienti").addEventListener("click", function () {
+  const lista = clientiFiltrati();
+  if (typeof XLSX === "undefined") { avviso("Funzione Excel non disponibile: ricarica la pagina", true); return; }
+  if (!lista.length) { avviso("Nessun cliente da esportare", true); return; }
+  const righeX = lista.map(function (c) {
+    return {
+      "N.": numeroCliente(c),
+      "Nome": c.nome || "",
+      "Telefono": c.telefono || "",
+      "Email": c.email || "",
+      "Operazione": c.operazione || "",
+      "Tipologie": (c.tipologie || []).join(", "),
+      "Zone": (c.zone || []).join(", "),
+      "Budget minimo": c.budgetMin || "",
+      "Budget massimo": c.budgetMax || "",
+      "Mq minimi": c.mqMin || "",
+      "Locali minimi": c.localiMin || "",
+      "Stato": c.stato || "",
+      "Data incarico": formattaGiorno(c.dataIncarico),
+      "Scadenza incarico": formattaGiorno(c.scadenzaIncarico),
+      "Prossimo contatto": formattaGiorno(c.dataProssimoContatto),
+      "Notizie compatibili": clienteAttivo(c) ? notizieCompatibili(c).map(function (l) { return numeroNotizia(l); }).join(", ") : "",
+      "Note": c.note || ""
+    };
+  });
+  const foglio = XLSX.utils.json_to_sheet(righeX);
+  const libro = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(libro, foglio, "Clienti");
+  XLSX.writeFile(libro, "hunter-clienti-" + oggiISO() + ".xlsx");
+});
+
 // ---------------- Scheda notizia ----------------
 function apriScheda(id) {
   const l = leads.find(function (x) { return x.id === id; });
@@ -1849,7 +2158,7 @@ function apriScheda(id) {
   String(l.telefono || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (tel) {
     info.push('<a href="tel:' + esc(tel.replace(/[^\d+]/g, "")) + '">📞 Chiama ' + esc(tel) + '</a>');
   });
-  $("schedaInfo").innerHTML = info.join(" · ");
+  $("schedaInfo").innerHTML = info.join(" · ") + interessatiHTML(l);
   $("formScheda").innerHTML = campiNotiziaHTML("s", l) +
     '<div class="azioni-scheda">' +
       '<button type="button" class="btn whatsapp" id="btnWhatsApp">🟢 Invia su WhatsApp</button>' +
@@ -1890,6 +2199,19 @@ $("formScheda").addEventListener("submit", async function (ev) {
       const i = leads.findIndex(function (x) { return x.id === schedaId; });
       if (i >= 0) leads[i] = r.lead;
       avviso("✅ Modifiche salvate");
+    } else if (schedaTipo === "cliente") {
+      const dati = leggiCampiCliente();
+      if (!dati.nome) throw new Error("Il nome del cliente è obbligatorio");
+      if (dati.budgetMin && dati.budgetMax && dati.budgetMin > dati.budgetMax) throw new Error("Il budget minimo è più alto del massimo");
+      if (schedaId) {
+        const r = await api("PATCH", "/clienti/" + encodeURIComponent(schedaId), dati);
+        const i = clienti.findIndex(function (x) { return x.id === schedaId; });
+        if (i >= 0) clienti[i] = r.cliente;
+      } else {
+        const r = await api("POST", "/clienti", dati);
+        clienti.unshift(r.cliente);
+      }
+      avviso("✅ Cliente salvato");
     } else if (schedaTipo === "amministratore") {
       const dati = leggiCampiAmm();
       if (!dati.nome) throw new Error("Il nome è obbligatorio");
@@ -1983,6 +2305,14 @@ $("formScheda").addEventListener("click", async function (ev) {
         await api("DELETE", "/leads/" + encodeURIComponent(l.id));
         leads = leads.filter(function (x) { return x.id !== l.id; });
         chiudiScheda(); renderTutto(); avviso("Notizia eliminata");
+      } catch (e) { gestisciErrore(e); }
+    } else if (schedaTipo === "cliente") {
+      const c = clienti.find(function (x) { return x.id === schedaId; });
+      if (!c || !confirm('Eliminare il cliente "' + numeroCliente(c) + " " + c.nome + '"?\nL\'operazione non si può annullare.')) return;
+      try {
+        await api("DELETE", "/clienti/" + encodeURIComponent(c.id));
+        clienti = clienti.filter(function (x) { return x.id !== c.id; });
+        chiudiScheda(); renderTutto(); avviso("Cliente eliminato");
       } catch (e) { gestisciErrore(e); }
     } else if (schedaTipo === "amministratore") {
       const a = amministratori.find(function (x) { return x.id === schedaId; });
